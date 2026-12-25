@@ -199,6 +199,7 @@ vape:Clean(targets.Update)
 
 components.LegitWindow()
 components.FriendsWindow()
+friends.Button.OverrideWindow = vape.FriendsWindow.Window
 vape.SearchBar = components.SearchBar()
 vape.Categories.Main:CreateOverlayBar()
 

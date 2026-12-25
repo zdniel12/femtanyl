@@ -62,6 +62,7 @@ end
 function component:Toggle()
 	if props.Window then
 		self.Enabled = not self.Enabled
+		local targetWindow = self.OverrideWindow or props.Window
 		tween:Tween(arrow, uipallet.Tween, {
 			Position = UDim2.new(1, self.Enabled and -14 or -20, 0, 16)
 		})
@@ -72,7 +73,10 @@ function component:Toggle()
 		end
 
 		button.BackgroundColor3 = color.Light(uipallet.Main, 0.02)
-		props.Window.Visible = self.Enabled
+		targetWindow.Visible = self.Enabled
+		if self.OverrideWindow then
+			clickgui.Visible = not self.Enabled
+		end
 	else
 		props.Function()
 	end

@@ -203,8 +203,12 @@ box.FocusLost:Connect(function(enter)
 end)
 
 close.MouseButton1Click:Connect(function()
-	window.Visible = false
-	clickgui.Visible = true
+	if friends.Button.Enabled then
+		friends.Button:Toggle()
+	else
+		window.Visible = false
+		clickgui.Visible = true
+	end
 end)
 
 close.MouseEnter:Connect(function()
@@ -228,8 +232,12 @@ holder.MouseLeave:Connect(function()
 end)
 
 colorButton.MouseButton1Click:Connect(function()
-	window.Visible = false
-	clickgui.Visible = true
+	if friends.Button.Enabled then
+		friends.Button:Toggle()
+	else
+		window.Visible = false
+		clickgui.Visible = true
+	end
 	friends.Object.Visible = true
 	if not friends.Expanded then
 		friends:Expand()
