@@ -198,6 +198,7 @@ targets.Update = Instance.new('BindableEvent')
 vape:Clean(targets.Update)
 
 components.LegitWindow()
+components.FriendsWindow()
 vape.SearchBar = components.SearchBar()
 vape.Categories.Main:CreateOverlayBar()
 

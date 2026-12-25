@@ -71,6 +71,7 @@ childrentwo.BackgroundTransparency = 1
 childrentwo.BackgroundColor3 = color.Dark(uipallet.Main, 0.02)
 childrentwo.Visible = false
 childrentwo.Parent = children
+component.Settings = childrentwo
 local settings = Instance.new('ImageButton')
 settings.AutoButtonColor = false
 settings.BackgroundTransparency = 1

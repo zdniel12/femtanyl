@@ -45,13 +45,28 @@ legitdivider.Name = 'LegitDivider'
 legitdivider.Position = UDim2.fromOffset(43, 13)
 legitdivider.Size = UDim2.fromOffset(2, 12)
 legitdivider.Parent = search
+local friendsicon = Instance.new('ImageButton')
+friendsicon.BackgroundTransparency = 1
+friendsicon.Image = getvapeasset('InhalerV4/assets/new/friends.png')
+friendsicon.ImageColor3 = uipallet.Text
+friendsicon.Name = 'Friends'
+friendsicon.Position = UDim2.fromOffset(50, 11)
+friendsicon.Size = UDim2.fromOffset(16, 16)
+friendsicon.Parent = search
+local friendsdivider = Instance.new('Frame')
+friendsdivider.BackgroundColor3 = color.Light(uipallet.Main, 0.14)
+friendsdivider.BorderSizePixel = 0
+friendsdivider.Name = 'FriendsDivider'
+friendsdivider.Position = UDim2.fromOffset(75, 13)
+friendsdivider.Size = UDim2.fromOffset(2, 12)
+friendsdivider.Parent = search
 local box = Instance.new('TextBox')
 box.BackgroundTransparency = 1
 box.ClearTextOnFocus = false
 box.FontFace = uipallet.Font
 box.PlaceholderText = ''
-box.Position = UDim2.fromOffset(50, 0)
-box.Size = UDim2.new(1, -50, 0, 37)
+box.Position = UDim2.fromOffset(82, 0)
+box.Size = UDim2.new(1, -82, 0, 37)
 box.Text = ''
 box.TextColor3 = uipallet.Text
 box.TextSize = 12
@@ -140,6 +155,12 @@ legiticon.MouseButton1Click:Connect(function()
 	clickgui.Visible = false
 	vape.Legit.Window.Visible = true
 	vape.Legit.Window.Position = UDim2.new(0.5, -350, 0.5, -194)
+end)
+
+friendsicon.MouseButton1Click:Connect(function()
+	clickgui.Visible = false
+	vape.FriendsWindow.Window.Visible = true
+	vape.FriendsWindow.Window.Position = UDim2.new(0.5, -350, 0.5, -194)
 end)
 
 windowlist:GetPropertyChangedSignal('AbsoluteContentSize'):Connect(function()
