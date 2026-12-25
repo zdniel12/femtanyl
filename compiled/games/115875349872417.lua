@@ -135,7 +135,6 @@ local function isFriend(plr, recolor)
 	if vape.Categories.Friends.Options['Use friends'].Enabled then
 		local friend = table.find(vape.Categories.Friends.ListEnabled, plr.Name) and true
 		if recolor then
-			friend = friend and vape.Categories.Friends.Options['Recolor visuals'].Enabled
 		end
 		return friend
 	end
@@ -1003,34 +1002,6 @@ run(function()
 	})]]
 	VerticalValue = Fly:CreateSlider({
 		Name = 'Vertical Speed',
-		Min = 1,
-		Max = 150,
-		Default = 50,
-		Suffix = function(val)
-			return val == 1 and 'stud' or 'studs'
-		end
-	})
-end)
-
-run(function()
-	local HighJump
-	local Value
-	
-	HighJump = vape.Categories.Blatant:CreateModule({
-		Name = 'HighJump',
-		Function = function(callback)
-			if callback then
-				HighJump:Toggle()
-				addVelocity(Vector3.new(0, Value.Value, 0))
-			end
-		end,
-		ExtraText = function()
-			return 'Redliner'
-		end,
-		Tooltip = 'Lets you jump higher'
-	})
-	Value = HighJump:CreateSlider({
-		Name = 'Velocity',
 		Min = 1,
 		Max = 150,
 		Default = 50,

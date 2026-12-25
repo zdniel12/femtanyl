@@ -18,8 +18,6 @@ local whitelist = vape.Libraries.whitelist
 
 local friends = vape.Categories.Friends
 local useFriends = friends.Options['Use friends']
-local recolorFriends = friends.Options['Recolor visuals']
-local friendsColor = friends.Options['Friends color']
 local teamsByServer = vape.Settings.Modules.Options['Teams by server']
 local useTeamColor = vape.Settings.Modules.Options['Use team color']
 
@@ -34,7 +32,6 @@ local function isFriend(plr, recolor)
 
 	local friend = table.find(friends.ListEnabled, plr.Name) and true
 	if recolor then
-		friend = friend and recolorFriends.Enabled
 	end
 
 	return friend
@@ -184,7 +181,7 @@ entitylib.getEntityColor = function(ent)
 	if ent.Player then
 		local friend = isFriend(ent.Player, true)
 		if friend then
-			return friendsColor.Value
+			return Color3.fromRGB(0, 255, 0)
 		end
 	end
 

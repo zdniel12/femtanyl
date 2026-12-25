@@ -400,7 +400,7 @@ ESP = vape.Categories.Render:CreateModule({
 				end
 			end
 			if ColorFunc[methodused] then
-				ESP:Clean(vape.Categories.Friends.ColorUpdate.Event:Connect(function()
+				ESP:Clean(vape.Categories.Friends.Update.Event:Connect(function()
 					ColorFunc[methodused](Color.Hue, Color.Sat, Color.Value)
 				end))
 			end

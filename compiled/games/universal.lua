@@ -92,11 +92,10 @@ local function calculateMoveVector(vec)
 	return vec.Unit == vec.Unit and vec.Unit or Vector3.zero
 end
 
-local function isFriend(plr, recolor)
+local function isFriend(plr)
 	if vape.Categories.Friends.Options['Use friends'].Enabled then
 		local friend = table.find(vape.Categories.Friends.ListEnabled, plr.Name) and true
 		if recolor then
-			friend = friend and vape.Categories.Friends.Options['Recolor visuals'].Enabled
 		end
 		return friend
 	end
@@ -425,8 +424,8 @@ run(function()
 	entitylib.getEntityColor = function(entity)
 		entity = entity.Player
 		if not (entity and vape.Settings.Modules.Options['Use team color'].Enabled) then return end
-		if isFriend(entity, true) then
-			return Color3.fromHSV(vape.Categories.Friends.Options['Friends color'].Hue, vape.Categories.Friends.Options['Friends color'].Sat, vape.Categories.Friends.Options['Friends color'].Value)
+		if isFriend(entity) then
+			return Color3.fromRGB(0, 255, 0)
 		end
 		return tostring(entity.TeamColor) ~= 'White' and entity.TeamColor.Color or nil
 	end
@@ -2403,195 +2402,6 @@ run(function()
 	})
 end)
 
-run(function()
-	local DiedTP
-	local lastDeath
-	local lastAlive
-	local deathConnection
-	local aliveConnection
-	local teleportConnection
-	local generation = 0
-	local enabled = false
-	local aliveClock = 0
-	local holdFrames = 30
-	local settleFrames = 120
-	local captureDistance = 25
-	local killPlaneOffset = 10
-	local verifyDistance = 3
-	
-	local function getRoot(char)
-		if not char then return end
-		return char:FindFirstChild('HumanoidRootPart') or char:FindFirstChild('RootPart')
-	end
-	
-	local function getHumanoid(char)
-		return char and char:FindFirstChildOfClass('Humanoid')
-	end
-	
-	local function clearState()
-		if deathConnection then
-			deathConnection:Disconnect()
-			deathConnection = nil
-		end
-		if aliveConnection then
-			aliveConnection:Disconnect()
-			aliveConnection = nil
-		end
-		if teleportConnection then
-			teleportConnection:Disconnect()
-			teleportConnection = nil
-		end
-		lastDeath = nil
-		lastAlive = nil
-		aliveClock = 0
-	end
-	
-	local function validPosition(cframe)
-		return cframe and cframe.Position.Y > workspace.FallenPartsDestroyHeight + killPlaneOffset
-	end
-	
-	local function rememberAlive(char)
-		local root = getRoot(char)
-		local humanoid = getHumanoid(char)
-		if not root or not humanoid or humanoid.Health <= 0 then return end
-	
-		local suc, cframe = pcall(function()
-			return root.CFrame
-		end)
-		if suc and validPosition(cframe) then
-			lastAlive = cframe
-		end
-	end
-	
-	local function captureDeath(char)
-		local humanoid = getHumanoid(char)
-		if humanoid and humanoid.Health > 0 then return end
-	
-		local root = getRoot(char)
-		local target
-	
-		if root then
-			local suc, cframe = pcall(function()
-				return root.CFrame
-			end)
-			if suc and validPosition(cframe) and (not lastAlive or (cframe.Position - lastAlive.Position).Magnitude <= captureDistance) then
-				target = cframe
-			end
-		end
-		lastDeath = target or lastAlive
-	end
-	
-	local function watchDeath(char, currentGeneration)
-		if deathConnection then
-			deathConnection:Disconnect()
-			deathConnection = nil
-		end
-	
-		local humanoid = getHumanoid(char)
-		if not humanoid then return end
-	
-		deathConnection = humanoid.Died:Connect(function()
-			if enabled and currentGeneration == generation then
-				captureDeath(char)
-			end
-		end)
-		DiedTP:Clean(deathConnection)
-	end
-	
-	local function returnToDeath(char, currentGeneration)
-		if not enabled or currentGeneration ~= generation then return end
-	
-		local humanoid = getHumanoid(char)
-		local root = getRoot(char)
-		local target = lastDeath
-		if not humanoid or not root or not target then return end
-		if (root.CFrame.Position - target.Position).Magnitude <= verifyDistance then
-			lastDeath = nil
-			return
-		end
-	
-		local previousPlatformStand = humanoid.PlatformStand
-		humanoid.Sit = false
-		humanoid.PlatformStand = true
-	
-		local frames, settled = 0, 0
-		local function finish()
-			if teleportConnection then
-				teleportConnection:Disconnect()
-				teleportConnection = nil
-			end
-			if humanoid.Parent then
-				humanoid.PlatformStand = previousPlatformStand
-			end
-			lastDeath = nil
-		end
-	
-		teleportConnection = runService.PreSimulation:Connect(function()
-			if not enabled or currentGeneration ~= generation or lplr.Character ~= char or not root.Parent or not humanoid.Parent or humanoid.Health <= 0 then
-				finish()
-				return
-			end
-	
-			if (root.CFrame.Position - target.Position).Magnitude > 0.1 then
-				root.CFrame = target
-				root.AssemblyLinearVelocity = Vector3.zero
-				root.AssemblyAngularVelocity = Vector3.zero
-				settled = 0
-			else
-				settled = settled + 1
-			end
-	
-			frames = frames + 1
-	
-			if settled >= holdFrames or frames >= settleFrames then
-				finish()
-			end
-		end)
-		DiedTP:Clean(teleportConnection)
-	end
-	
-	DiedTP = vape.Categories.Blatant:CreateModule({
-		Name = 'DiedTP',
-		Function = function(callback)
-			clearState()
-			enabled = callback
-			generation = generation + 1
-			local currentGeneration = generation
-			if callback then
-				DiedTP:Clean(entitylib.Events.LocalAdded:Connect(function(entity)
-					if not enabled or currentGeneration ~= generation then return end
-					local char = entity and entity.Character
-					if not char then return end
-					watchDeath(char, currentGeneration)
-					if lastDeath then
-						returnToDeath(char, currentGeneration)
-					end
-				end))
-	
-				DiedTP:Clean(entitylib.Events.LocalRemoved:Connect(function(entity)
-					if not enabled or currentGeneration ~= generation or lastDeath then return end
-					captureDeath(entity and entity.Character)
-				end))
-	
-				aliveConnection = runService.PreSimulation:Connect(function()
-					local clock = os.clock()
-					if clock - aliveClock < 0.15 then return end
-					aliveClock = clock
-					rememberAlive(lplr.Character)
-				end)
-				DiedTP:Clean(aliveConnection)
-	
-				if entitylib.isAlive and entitylib.character then
-					watchDeath(entitylib.character.Character, currentGeneration)
-					rememberAlive(entitylib.character.Character)
-				end
-			end
-		end,
-		Tooltip = 'Returns you to your last death position when you respawn.'
-	})
-	
-end)
-
 local Fly
 local LongJump
 run(function()
@@ -2964,133 +2774,154 @@ run(function()
 end)
 
 run(function()
-	local HighJump
-	local Mode
-	local Value
-	local AutoDisable
-	
-	local function jump()
-		local state = entitylib.isAlive and entitylib.character.Humanoid:GetState() or nil
-	
-		if state == Enum.HumanoidStateType.Running or state == Enum.HumanoidStateType.Landed then
-			local root = entitylib.character.RootPart
-	
-			if Mode.Value == 'Velocity' then
-				entitylib.character.Humanoid:ChangeState(Enum.HumanoidStateType.Jumping)
-				root.AssemblyLinearVelocity = Vector3.new(root.AssemblyLinearVelocity.X, Value.Value, root.AssemblyLinearVelocity.Z)
-			elseif Mode.Value == 'Impulse' then
-				entitylib.character.Humanoid:ChangeState(Enum.HumanoidStateType.Jumping)
-				runService.Heartbeat:Once(function()
-					root:ApplyImpulse(Vector3.new(0, Value.Value - root.AssemblyLinearVelocity.Y, 0) * root.AssemblyMass)
-				end)
-			else
-				local yLevel = math.max(Value.Value - entitylib.character.Humanoid.JumpHeight, 0)
-	
-				repeat
-					root.CFrame += Vector3.new(0, yLevel * 0.016, 0)
-					yLevel = yLevel - (workspace.Gravity * 0.016)
-	
-					if Mode.Value == 'CFrame' then
-						task.wait()
-					end
-				until yLevel <= 0
-			end
-		end
-	end
-	
-	HighJump = vape.Categories.Blatant:CreateModule({
-		Name = 'HighJump',
-		Function = function(callback)
-			if callback then
-				if AutoDisable.Enabled then
-					jump()
-					HighJump:Toggle()
-				else
-					HighJump:Clean(runService.RenderStepped:Connect(function()
-						if not inputService:GetFocusedTextBox() and inputService:IsKeyDown(Enum.KeyCode.Space) then
-							jump()
-						end
-					end))
-				end
-			end
-		end,
-		ExtraText = function()
-			return Mode.Value
-		end,
-		Tooltip = 'Lets you jump higher.'
-	})
-	Mode = HighJump:CreateDropdown({
-		Name = 'Mode',
-		List = {'Impulse', 'Velocity', 'CFrame', 'Instant'},
-		Tooltip = 'Velocity - Uses smooth movement to boost you upward\nImpulse - Same as velocity while using forces instead\nCFrame - Directly adjusts the position upward\nInstant - Teleports you to the peak of the jump'
-	})
-	Value = HighJump:CreateSlider({
-		Name = 'Velocity',
-		Min = 1,
-		Max = 150,
-		Default = 50,
-		Suffix = function(val)
-			return val == 1 and 'stud' or 'studs'
-		end
-	})
-	AutoDisable = HighJump:CreateToggle({
-		Name = 'Auto Disable',
-		Default = true
-	})
-end)
-
-run(function()
-	local HitBoxes
+	local HeadExpander
 	local Targets
-	local TargetPart
-	local Expand
+	local Size
+	local PartType
+	local Invisible
 	local modified = {}
 	
-	HitBoxes = vape.Categories.Blatant:CreateModule({
-		Name = 'HitBoxes',
+	local function isFriendEntity(entity)
+		return entity.Player and table.find(vape.Categories.Friends.ListEnabled, entity.Player.Name) ~= nil
+	end
+	
+	local function restore()
+		for part, data in modified do
+			if part.Parent then
+				part.Size = data.Size
+				part.Transparency = data.Transparency
+				part.CanCollide = data.CanCollide
+				part.Massless = data.Massless
+			end
+		end
+		table.clear(modified)
+	end
+	
+	HeadExpander = vape.Categories.Blatant:CreateModule({
+		Name = 'Head Expander',
 		Function = function(callback)
 			if callback then
 				repeat
 					for _, entity in entitylib.List do
-						if entity.Targetable then
-							if not Targets.Players.Enabled and entity.Player then continue end
-							if not Targets.NPCs.Enabled and entity.NPC then continue end
-							local part = entity[TargetPart.Value]
-							if not modified[part] then
-								modified[part] = part.Size
+						if not isFriendEntity(entity) then
+							if (Targets.Players.Enabled and entity.Player) or (Targets.NPCs.Enabled and entity.NPC) then
+								local parts = {}
+								if PartType.Value == 'Root Part' then
+									if entity.RootPart then table.insert(parts, entity.RootPart) end
+								elseif PartType.Value == 'Head Only' then
+									if entity.Head then table.insert(parts, entity.Head) end
+								else
+									for _, part in entity.Character:GetChildren() do
+										if part:IsA('BasePart') and part ~= entity.RootPart then table.insert(parts, part) end
+									end
+								end
+								for _, part in parts do
+									if not modified[part] then
+										modified[part] = {Size = part.Size, Transparency = part.Transparency, CanCollide = part.CanCollide, Massless = part.Massless}
+									end
+									part.Size = Vector3.new(Size.Value, Size.Value, Size.Value)
+									part.Transparency = Invisible.Enabled and 1 or 0.5
+									part.CanCollide = false
+									part.Massless = true
+								end
 							end
-	
-							part.Size = modified[part] + Vector3.new(Expand.Value, Expand.Value, Expand.Value)
 						end
 					end
-	
 					task.wait()
-				until not HitBoxes.Enabled
+				until not HeadExpander.Enabled
 			else
-				for part, value in modified do
-					part.Size = value
-				end
-				table.clear(modified)
+				restore()
 			end
 		end,
-		Tooltip = 'Expands entities hitboxes'
+		Tooltip = 'Expands selected parts of target characters.'
 	})
-	Targets = HitBoxes:CreateTargets({
+	Targets = HeadExpander:CreateTargets({
 		Players = true
 	})
-	TargetPart = HitBoxes:CreateDropdown({
-		Name = 'Part',
-		List = {'RootPart', 'Head'}
-	})
-	Expand = HitBoxes:CreateSlider({
-		Name = 'Expand amount',
-		Min = 0,
-		Max = 2,
-		Decimal = 10,
+	Size = HeadExpander:CreateSlider({
+		Name = 'Size',
+		Min = 1,
+		Max = 12,
+		Default = 5,
+		Decimal = 1,
 		Suffix = function(val)
 			return val == 1 and 'stud' or 'studs'
 		end
 	})
+	PartType = HeadExpander:CreateDropdown({
+		Name = 'Type',
+		List = {'Full Body', 'Root Part', 'Head Only'}
+	})
+	Invisible = HeadExpander:CreateToggle({
+		Name = 'Invisible',
+		Default = true
+	})
+	
+end)
+
+run(function()
+	local Hitbox
+	local Targets
+	local Expand
+	local modified = {}
+	
+	local function isFriendEntity(entity)
+		return entity.Player and table.find(vape.Categories.Friends.ListEnabled, entity.Player.Name) ~= nil
+	end
+	
+	local function restore()
+		for part, data in modified do
+			if part.Parent then
+				part.Size = data.Size
+				part.Transparency = data.Transparency
+				part.CanCollide = data.CanCollide
+			end
+		end
+		table.clear(modified)
+	end
+	
+	Hitbox = vape.Categories.Blatant:CreateModule({
+		Name = 'Hitbox',
+		Function = function(callback)
+			if callback then
+				repeat
+					for _, entity in entitylib.List do
+						if not isFriendEntity(entity) then
+							if (Targets.Players.Enabled and entity.Player) or (Targets.NPCs.Enabled and entity.NPC) then
+								local part = entity.RootPart
+								if part then
+									if not modified[part] then
+										modified[part] = {Size = part.Size, Transparency = part.Transparency, CanCollide = part.CanCollide}
+										part.Transparency = 1
+										part.CanCollide = false
+									end
+									part.Size = Vector3.new(Expand.Value, Expand.Value, Expand.Value)
+								end
+							end
+						end
+					end
+					task.wait()
+				until not Hitbox.Enabled
+			else
+				restore()
+			end
+		end,
+		Tooltip = 'Expands the target root part.'
+	})
+	Targets = Hitbox:CreateTargets({
+		Players = true
+	})
+	Expand = Hitbox:CreateSlider({
+		Name = 'Size',
+		Min = 1,
+		Max = 12,
+		Default = 6,
+		Decimal = 1,
+		Suffix = function(val)
+			return val == 1 and 'stud' or 'studs'
+		end
+	})
+	
 end)
 
 run(function()
@@ -3202,44 +3033,6 @@ run(function()
 end)
 
 run(function()
-	local Jesus
-	local params = RaycastParams.new()
-	params.FilterType = Enum.RaycastFilterType.Include
-	
-	Jesus = vape.Categories.Blatant:CreateModule({
-		Name = 'Jesus',
-		Function = function(callback)
-			if callback then
-				local terrain = workspace:FindFirstChildWhichIsA('Terrain')
-				params.FilterDescendantsInstances = {terrain}
-				local Platform = Instance.new('Part')
-				Platform.CanQuery = false
-				Platform.CanTouch = false
-				Platform.Anchored = true
-				Platform.Size = Vector3.new(3, 1, 3)
-				Platform.Transparency = 1
-	
-				Jesus:Clean(Platform)
-				Jesus:Clean(runService.PreSimulation:Connect(function()
-					if entitylib.isAlive then
-						local root = entitylib.character.RootPart
-						local ray = workspace:Raycast(root.Position, Vector3.new(0, -((root.Size.Y / 2) + entitylib.character.HipHeight + math.abs(root.AssemblyLinearVelocity.Y * 0.032)), 0), params)
-	
-						if ray and ray.Material == Enum.Material.Water then
-							Platform.CFrame = CFrame.new(ray.Position)
-							Platform.Parent = workspace
-						else
-							Platform.Parent = nil
-						end
-					end
-				end))
-			end
-		end,
-		Tooltip = 'Allow you to stand on terrain water'
-	})
-end)
-
-run(function()
 	local Mode
 	local Value
 	local AutoDisable
@@ -3301,138 +3094,6 @@ run(function()
 	AutoDisable = LongJump:CreateToggle({
 		Name = 'Auto Disable',
 		Default = true
-	})
-end)
-
-run(function()
-	local MouseTP
-	local Mode
-	local MovementMode
-	local Length
-	local Delay
-	local rayCheck = RaycastParams.new()
-	rayCheck.RespectCanCollide = true
-	
-	local function getWaypointInMouse()
-		local obj, dist, location = nil, math.huge, inputService:GetMouseLocation()
-	
-		for _, tag in WaypointFolder:GetChildren() do
-			local position, vis = gameCamera:WorldToViewportPoint(tag.StudsOffsetWorldSpace)
-			if not vis then
-				continue
-			end
-	
-			local mag = (location - Vector2.new(position.x, position.y)).Magnitude
-			if mag < dist then
-				obj, dist = tag, mag
-			end
-		end
-	
-		return obj
-	end
-	
-	MouseTP = vape.Categories.Blatant:CreateModule({
-		Name = 'MouseTP',
-		Function = function(callback)
-			if callback then
-				local position
-				if Mode.Value == 'Mouse' then
-					local ray = cloneref(lplr:GetMouse()).UnitRay
-					rayCheck.FilterDescendantsInstances = {lplr.Character, gameCamera}
-					ray = workspace:Raycast(ray.Origin, ray.Direction * 10000, rayCheck)
-					position = ray and ray.Position + Vector3.new(0, entitylib.character.HipHeight or 2, 0)
-				elseif Mode.Value == 'Waypoint' then
-					local waypoint = getWaypointInMouse()
-					position = waypoint and waypoint.StudsOffsetWorldSpace
-				else
-					local entity = entitylib.EntityMouse({
-						Range = math.huge,
-						Part = 'RootPart',
-						Players = true
-					})
-	
-					position = entity and entity.RootPart.Position
-				end
-	
-				if not position then
-					notif('MouseTP', 'No position found.', 5)
-					MouseTP:Toggle()
-					return
-				end
-	
-				if MovementMode.Value ~= 'Lerp' then
-					MouseTP:Toggle()
-	
-					if entitylib.isAlive then
-						local root = entitylib.character.RootPart
-						local Invisible = vape.Modules.Invisible
-						if Invisible and Invisible.Enabled then
-							runService.PreSimulation:Wait()
-						end
-	
-						if MovementMode.Value == 'Motor' then
-							motorMove(root, CFrame.lookAlong(position, root.CFrame.LookVector))
-						else
-							root.CFrame = CFrame.lookAlong(position, root.CFrame.LookVector)
-						end
-					end
-				else
-					local updateClock = 0
-					MouseTP:Clean(runService.PreSimulation:Connect(function()
-						if entitylib.isAlive then
-							entitylib.character.RootPart.AssemblyLinearVelocity = Vector3.zero
-	
-							if (os.clock() - updateClock) > Delay.Value then
-								local direction = CFrame.lookAt(entitylib.character.RootPart.Position, position).LookVector * math.min((entitylib.character.RootPart.Position - position).Magnitude, Length.Value)
-								entitylib.character.RootPart.CFrame += direction
-								updateClock = os.clock()
-	
-								if (entitylib.character.RootPart.Position - position).Magnitude < 3 and MouseTP.Enabled then
-									MouseTP:Toggle()
-								end
-							end
-						else
-							MouseTP:Toggle()
-							notif('MouseTP', 'Character missing', 5, 'warning')
-						end
-					end))
-				end
-			end
-		end,
-		Tooltip = 'Teleports to a selected position.'
-	})
-	Mode = MouseTP:CreateDropdown({
-		Name = 'Mode',
-		List = {'Mouse', 'Player', 'Waypoint'}
-	})
-	MovementMode = MouseTP:CreateDropdown({
-		Name = 'Movement',
-		List = {'CFrame', 'Motor', 'Lerp'},
-		Function = function(val)
-			Length.Object.Visible = val == 'Lerp'
-			Delay.Object.Visible = val == 'Lerp'
-		end
-	})
-	Length = MouseTP:CreateSlider({
-		Name = 'Length',
-		Min = 0,
-		Max = 150,
-		Darker = true,
-		Visible = false,
-		Suffix = function(val)
-			return val == 1 and 'stud' or 'studs'
-		end
-	})
-	Delay = MouseTP:CreateSlider({
-		Name = 'Delay',
-		Min = 0,
-		Max = 1,
-		Decimal = 100,
-		Darker = true,
-		Visible = false,
-		Suffix = function(val)
-			return val == 1 and 'second' or 'seconds'
-		end
 	})
 end)
 
@@ -3858,87 +3519,6 @@ run(function()
 end)
 
 run(function()
-	local SpinBot
-	local Mode
-	local XToggle
-	local YToggle
-	local ZToggle
-	local Value
-	local AngularVelocity
-	
-	SpinBot = vape.Categories.Blatant:CreateModule({
-		Name = 'SpinBot',
-		Function = function(callback)
-			if callback then
-				SpinBot:Clean(runService.PreSimulation:Connect(function()
-					if entitylib.isAlive then
-						if Mode.Value == 'RotVelocity' then
-							if entitylib.character.Humanoid.Sit then
-								return
-							end
-	
-							local original = entitylib.character.RootPart.AssemblyAngularVelocity
-							entitylib.character.Humanoid.AutoRotate = false
-							entitylib.character.RootPart.AssemblyAngularVelocity = Vector3.new(XToggle.Enabled and Value.Value or original.X, YToggle.Enabled and Value.Value or original.Y, ZToggle.Enabled and Value.Value or original.Z)
-						elseif Mode.Value == 'CFrame' then
-							if entitylib.character.Humanoid.Sit then
-								return
-							end
-	
-							local val = math.rad((os.clock() * (20 * Value.Value)) % 360)
-							local x, y, z = entitylib.character.RootPart.CFrame:ToOrientation()
-							entitylib.character.RootPart.CFrame = CFrame.new(entitylib.character.RootPart.Position) * CFrame.Angles(XToggle.Enabled and val or x, YToggle.Enabled and val or y, ZToggle.Enabled and val or z)
-						elseif AngularVelocity then
-							AngularVelocity.Parent = entitylib.isAlive and not entitylib.character.Humanoid.Sit and entitylib.character.RootPart or nil
-							AngularVelocity.MaxTorque = Vector3.new(XToggle.Enabled and math.huge or 0, YToggle.Enabled and math.huge or 0, ZToggle.Enabled and math.huge or 0)
-							AngularVelocity.AngularVelocity = Vector3.new(Value.Value, Value.Value, Value.Value)
-						end
-					end
-				end))
-			else
-				if entitylib.isAlive and Mode.Value == 'RotVelocity' then
-					entitylib.character.Humanoid.AutoRotate = true
-				end
-	
-				if AngularVelocity then
-					AngularVelocity.Parent = nil
-				end
-			end
-		end,
-		Tooltip = 'Automatically spins your character around in circles. (Does not work in first person)'
-	})
-	Mode = SpinBot:CreateDropdown({
-		Name = 'Mode',
-		List = {'CFrame', 'RotVelocity', 'BodyMover'},
-		Function = function(val)
-			if AngularVelocity then
-				AngularVelocity:Destroy()
-				AngularVelocity = nil
-			end
-	
-			AngularVelocity = val == 'BodyMover' and Instance.new('BodyAngularVelocity') or nil
-		end,
-		Tooltip = 'CFrame - Directly adjusts your characters angle\nRotVelocity - Sets the rotation velocity so that you spin\nBodyMover - Uses body movers to edit your rotation velocity'
-	})
-	Value = SpinBot:CreateSlider({
-		Name = 'Speed',
-		Min = 1,
-		Max = 100,
-		Default = 40
-	})
-	XToggle = SpinBot:CreateToggle({
-		Name = 'Spin X'
-	})
-	YToggle = SpinBot:CreateToggle({
-		Name = 'Spin Y',
-		Default = true
-	})
-	ZToggle = SpinBot:CreateToggle({
-		Name = 'Spin Z'
-	})
-end)
-
-run(function()
 	local TargetStrafe
 	local Targets
 	local SearchRange
@@ -4341,7 +3921,7 @@ run(function()
 					Added(ent)
 				end))
 	
-				Chams:Clean(vape.Categories.Friends.ColorUpdate.Event:Connect(function()
+				Chams:Clean(vape.Categories.Friends.Update.Event:Connect(function()
 					for entity, entry in Reference do
 						local color = entitylib.getEntityColor(entity) or Color3.fromHSV(FillColor.Hue, FillColor.Sat, FillColor.Value)
 						if type(entry) == 'table' then
@@ -4896,7 +4476,7 @@ run(function()
 					end
 				end
 				if ColorFunc[methodused] then
-					ESP:Clean(vape.Categories.Friends.ColorUpdate.Event:Connect(function()
+					ESP:Clean(vape.Categories.Friends.Update.Event:Connect(function()
 						ColorFunc[methodused](Color.Hue, Color.Sat, Color.Value)
 					end))
 				end
@@ -5346,86 +4926,6 @@ run(function()
 end)
 
 run(function()
-	local Health
-	local Size
-	local Stroke
-	local Offset
-	local FontOption
-	local label
-	
-	Health = vape.Categories.Render:CreateModule({
-		Name = 'Health',
-		Function = function(callback)
-			if callback then
-				label = Instance.new('TextLabel')
-				label.Size = UDim2.fromOffset(100, 20)
-				label.Position = UDim2.new(0.5, 6, 0.5, Offset.Value)
-				label.AnchorPoint = Vector2.new(0.5, 0)
-				label.BackgroundTransparency = 1
-				label.Text = '100 ❤️'
-				label.TextSize = Size.Value
-				label.TextStrokeTransparency = Stroke.Value
-				label.FontFace = FontOption.Value
-				label.Parent = vape.gui
-				Health:Clean(label)
-	
-				repeat
-					label.Text = entitylib.isAlive and math.round(entitylib.character.Humanoid.Health)..' ❤️' or ''
-					label.TextColor3 = entitylib.isAlive and Color3.fromHSV((entitylib.character.Humanoid.Health / entitylib.character.Humanoid.MaxHealth) / 2.8, 0.86, 1) or Color3.new()
-					task.wait()
-				until not Health.Enabled
-			else
-				label = nil
-			end
-		end,
-		Tooltip = 'Displays your health in the center of your screen.'
-	})
-	FontOption = Health:CreateFont({
-		Name = 'Font',
-		Blacklist = 'Arial',
-		Function = function(value)
-			if label then
-				label.FontFace =value
-			end
-		end
-	})
-	Size = Health:CreateSlider({
-		Name = 'Size',
-		Min = 1,
-		Max = 30,
-		Default = 18,
-		Function = function(value)
-			if label then
-				label.TextSize = value
-			end
-		end
-	})
-	Stroke = Health:CreateSlider({
-		Name = 'Stroke Transparency',
-		Function = function(value)
-			if label then
-				label.TextStrokeTransparency = value
-			end
-		end,
-		Default = 1,
-		Min = 0,
-		Max = 1,
-		Decimal = 10
-	})
-	Offset = Health:CreateSlider({
-		Name = 'Y Offset',
-		Min = 0,
-		Max = 100,
-		Default = 30,
-		Function = function(value)
-			if label then
-				label.Position = UDim2.new(0.5, 6, 0.5, value)
-			end
-		end
-	})
-end)
-
-run(function()
 	local NameTags
 	local Targets
 	local Color
@@ -5441,10 +4941,20 @@ run(function()
 	local FriendBorder
 	local DistanceCheck
 	local DistanceLimit
+	local Mode
 	local Strings, Sizes, Reference = {}, {}, {}
 	local Folder = Instance.new('Folder')
 	Folder.Parent = vape.gui
 	local methodused
+	local friendColor = Color3.fromRGB(0, 255, 0)
+	
+	local function isNewFriend(entity)
+		return entity.Player and table.find(vape.Categories.Friends.ListEnabled, entity.Player.Name) ~= nil
+	end
+	
+	local function isNewMode()
+		return Mode.Value == 'New'
+	end
 	
 	local Added = {
 		Normal = function(entity)
@@ -5457,8 +4967,8 @@ run(function()
 	
 			Strings[entity] = entity.Player and whitelist:tag(entity.Player, true, true)..(DisplayName.Enabled and entity.Player.DisplayName or entity.Player.Name) or entity.Character.Name
 	
-			if Health.Enabled then
-				local healthColor = Color3.fromHSV(math.clamp(entity.Health / entity.MaxHealth, 0, 1) / 2.5, 0.89, 0.75)
+			if Health.Enabled or isNewMode() then
+				local healthColor = isNewMode() and (isNewFriend(entity) and friendColor or Color3.fromRGB(255, 0, 0)) or Color3.fromHSV(math.clamp(entity.Health / entity.MaxHealth, 0, 1) / 2.5, 0.89, 0.75)
 				Strings[entity] = Strings[entity]..' <font color="#'..healthColor:ToHex()..'">'..math.round(entity.Health)..'</font>'
 			end
 	
@@ -5479,13 +4989,20 @@ run(function()
 			nametag.BorderSizePixel = 0
 			nametag.Visible = false
 			nametag.Text = Strings[entity]
-			nametag.TextColor3 = entitylib.getEntityColor(entity) or Color3.fromHSV(Color.Hue, Color.Sat, Color.Value)
+			nametag.TextColor3 = isNewMode() and (isNewFriend(entity) and friendColor or Color3.fromRGB(255, 0, 0)) or entitylib.getEntityColor(entity) or Color3.fromHSV(Color.Hue, Color.Sat, Color.Value)
 			nametag.RichText = true
 			nametag.Parent = Folder
 	
-			if FriendBorder.Enabled and not entity.Targetable then
+			if isNewMode() then
+				local outline = Instance.new('UIStroke')
+				outline.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+				outline.Color = friendColor
+				outline.Thickness = 2
+				outline.Enabled = isNewFriend(entity)
+				outline.Parent = nametag
+			elseif FriendBorder.Enabled and not entity.Targetable then
 				nametag.BorderSizePixel = 2
-				nametag.BorderColor3 = Color3.new(0, 1, 0)
+				nametag.BorderColor3 = friendColor
 			end
 	
 			Reference[entity] = nametag
@@ -5507,7 +5024,7 @@ run(function()
 			nametag.Text.ZIndex = 2
 			Strings[entity] = entity.Player and whitelist:tag(entity.Player, true)..(DisplayName.Enabled and entity.Player.DisplayName or entity.Player.Name) or entity.Character.Name
 	
-			if Health.Enabled then
+			if Health.Enabled or isNewMode() then
 				Strings[entity] = Strings[entity]..' '..math.round(entity.Health)
 			end
 	
@@ -5516,7 +5033,13 @@ run(function()
 			end
 	
 			nametag.Text.Text = Strings[entity]
-			nametag.Text.Color = entitylib.getEntityColor(entity) or Color3.fromHSV(Color.Hue, Color.Sat, Color.Value)
+			nametag.Text.Color = isNewMode() and (isNewFriend(entity) and friendColor or Color3.fromRGB(255, 0, 0)) or entitylib.getEntityColor(entity) or Color3.fromHSV(Color.Hue, Color.Sat, Color.Value)
+			nametag.Outline = Drawing.new('Square')
+			nametag.Outline.Filled = false
+			nametag.Outline.Thickness = 2
+			nametag.Outline.Color = friendColor
+			nametag.Outline.Visible = isNewMode() and isNewFriend(entity)
+			nametag.Outline.ZIndex = 3
 			nametag.BG.Size = Vector2.new(nametag.Text.TextBounds.X + 8, nametag.Text.TextBounds.Y + 7)
 			Reference[entity] = nametag
 		end
@@ -5564,8 +5087,8 @@ run(function()
 				Sizes[entity] = nil
 				Strings[entity] = entity.Player and whitelist:tag(entity.Player, true, true)..(DisplayName.Enabled and entity.Player.DisplayName or entity.Player.Name) or entity.Character.Name
 	
-				if Health.Enabled then
-					local color = Color3.fromHSV(math.clamp(entity.Health / entity.MaxHealth, 0, 1) / 2.5, 0.89, 0.75)
+				if Health.Enabled or isNewMode() then
+					local color = isNewMode() and (isNewFriend(entity) and friendColor or Color3.fromRGB(255, 0, 0)) or Color3.fromHSV(math.clamp(entity.Health / entity.MaxHealth, 0, 1) / 2.5, 0.89, 0.75)
 					Strings[entity] = Strings[entity]..' <font color="#'..color:ToHex()..'">'..math.round(entity.Health)..'</font>'
 				end
 	
@@ -5576,6 +5099,11 @@ run(function()
 				local size = getfontbounds(removeTags(Strings[entity]), nametag.TextSize, nametag.FontFace, Vector2.new(100000, 100000))
 				nametag.Size = UDim2.fromOffset(size.X + 8, size.Y + 7)
 				nametag.Text = Strings[entity]
+				if isNewMode() then
+					nametag.TextColor3 = isNewFriend(entity) and friendColor or Color3.fromRGB(255, 0, 0)
+					local outline = nametag:FindFirstChildOfClass('UIStroke')
+					if outline then outline.Enabled = isNewFriend(entity) end
+				end
 			end
 		end,
 		Drawing = function(entity)
@@ -5587,7 +5115,7 @@ run(function()
 				Sizes[entity] = nil
 				Strings[entity] = entity.Player and whitelist:tag(entity.Player, true)..(DisplayName.Enabled and entity.Player.DisplayName or entity.Player.Name) or entity.Character.Name
 	
-				if Health.Enabled then
+				if Health.Enabled or isNewMode() then
 					Strings[entity] = Strings[entity]..' '..math.round(entity.Health)
 				end
 	
@@ -5599,7 +5127,8 @@ run(function()
 				end
 	
 				nametag.BG.Size = Vector2.new(nametag.Text.TextBounds.X + 8, nametag.Text.TextBounds.Y + 7)
-				nametag.Text.Color = entitylib.getEntityColor(entity) or Color3.fromHSV(Color.Hue, Color.Sat, Color.Value)
+				nametag.Text.Color = isNewMode() and (isNewFriend(entity) and friendColor or Color3.fromRGB(255, 0, 0)) or entitylib.getEntityColor(entity) or Color3.fromHSV(Color.Hue, Color.Sat, Color.Value)
+				nametag.Outline.Visible = isNewMode() and isNewFriend(entity)
 			end
 		end
 	}
@@ -5656,6 +5185,7 @@ run(function()
 					if distance < DistanceLimit.ValueMin or distance > DistanceLimit.ValueMax then
 						nametag.Text.Visible = false
 						nametag.BG.Visible = false
+						nametag.Outline.Visible = false
 						continue
 					end
 				end
@@ -5663,6 +5193,7 @@ run(function()
 				local headPos, headVis = gameCamera:WorldToViewportPoint(entity.RootPart.Position + Vector3.new(0, entity.HipHeight + 1, 0))
 				nametag.Text.Visible = headVis
 				nametag.BG.Visible = headVis
+				nametag.Outline.Visible = headVis and isNewMode() and isNewFriend(entity)
 				if not headVis then
 					continue
 				end
@@ -5677,6 +5208,8 @@ run(function()
 				end
 	
 				nametag.BG.Position = Vector2.new(headPos.X - (nametag.BG.Size.X / 2), headPos.Y - nametag.BG.Size.Y)
+				nametag.Outline.Position = nametag.BG.Position
+				nametag.Outline.Size = nametag.BG.Size
 				nametag.Text.Position = nametag.BG.Position + Vector2.new(4, 3)
 			end
 		end
@@ -5711,10 +5244,16 @@ run(function()
 					end
 				end
 				if ColorFunc[methodused] then
-					NameTags:Clean(vape.Categories.Friends.ColorUpdate.Event:Connect(function()
+					NameTags:Clean(vape.Categories.Friends.Update.Event:Connect(function()
 						ColorFunc[methodused](Color.Hue, Color.Sat, Color.Value)
 					end))
 				end
+				NameTags:Clean(vape.Categories.Friends.Update.Event:Connect(function()
+					if isNewMode() then
+						NameTags:Toggle()
+						NameTags:Toggle()
+					end
+				end))
 				if Loop[methodused] then
 					NameTags:Clean(runService.RenderStepped:Connect(Loop[methodused]))
 				end
@@ -5727,6 +5266,21 @@ run(function()
 			end
 		end,
 		Tooltip = 'Renders nametags on entities through walls.'
+	})
+	Mode = NameTags:CreateDropdown({
+		Name = 'Mode',
+		List = {'Default', 'New'},
+		Function = function()
+			local newMode = isNewMode()
+			Color.Object.Visible = not newMode
+			Health.Object.Visible = not newMode
+			FriendBorder.Object.Visible = not newMode
+			Distance.Object.Visible = not newMode
+			if NameTags.Enabled then
+				NameTags:Toggle()
+				NameTags:Toggle()
+			end
+		end
 	})
 	Targets = NameTags:CreateTargets({
 		Players = true,
@@ -6095,7 +5649,7 @@ run(function()
 					Added(entity)
 				end))
 	
-				Radar:Clean(vape.Categories.Friends.ColorUpdate.Event:Connect(function()
+				Radar:Clean(vape.Categories.Friends.Update.Event:Connect(function()
 					for entity, dot in Reference do
 						dot.BackgroundColor3 = entitylib.getEntityColor(entity) or Color3.fromHSV(PlayerColor.Hue, PlayerColor.Sat, PlayerColor.Value)
 					end
@@ -6210,83 +5764,6 @@ run(function()
 	Clamp = Radar:CreateToggle({
 		Name = 'Clamp Radar',
 		Default = true
-	})
-end)
-
-run(function()
-	local Search
-	local List
-	local Color
-	local FillTransparency
-	local Reference = {}
-	local Folder = Instance.new('Folder')
-	Folder.Parent = vape.holder
-	
-	local function Add(obj)
-		if not table.find(List.ListEnabled, obj.Name) then return end
-		if obj:IsA('BasePart') or obj:IsA('Model') then
-			local size = obj:IsA('Model') and obj:GetExtentsSize() or obj.Size
-			local box = Instance.new('BoxHandleAdornment')
-			box.AlwaysOnTop = true
-			box.Adornee = obj
-			box.Size = size.Magnitude > 0.4 and size or Vector3.one
-			box.ZIndex = 0
-			box.Transparency = FillTransparency.Value
-			box.Color3 = Color3.fromHSV(Color.Hue, Color.Sat, Color.Value)
-			box.Parent = Folder
-			Reference[obj] = box
-		end
-	end
-	
-	Search = vape.Categories.Render:CreateModule({
-		Name = 'Search',
-		Function = function(callback)
-			if callback then
-				Search:Clean(workspace.DescendantAdded:Connect(Add))
-				Search:Clean(workspace.DescendantRemoving:Connect(function(obj)
-					if Reference[obj] then
-						Reference[obj]:Destroy()
-						Reference[obj] = nil
-					end
-				end))
-	
-				for _, obj in workspace:QueryDescendants('BasePart, Model') do
-					Add(obj)
-				end
-			else
-				Folder:ClearAllChildren()
-				table.clear(Reference)
-			end
-		end,
-		Tooltip = 'Draws box around selected parts\nAdd parts in Search frame'
-	})
-	List = Search:CreateTextList({
-		Name = 'Parts',
-		Function = function()
-			if Search.Enabled then
-				Search:Toggle()
-				Search:Toggle()
-			end
-		end
-	})
-	Color = Search:CreateColorSlider({
-		Name = 'Color',
-		Function = function(hue, sat, val)
-			for _, v in Reference do
-				v.Color3 = Color3.fromHSV(hue, sat, val)
-			end
-		end
-	})
-	FillTransparency = Search:CreateSlider({
-		Name = 'Transparency',
-		Min = 0,
-		Max = 1,
-		Function = function(val)
-			for _, v in Reference do
-				v.Transparency = val
-			end
-		end,
-		Decimal = 10
 	})
 end)
 
@@ -7254,7 +6731,7 @@ run(function()
 					end
 					Added(entity)
 				end))
-				Tracers:Clean(vape.Categories.Friends.ColorUpdate.Event:Connect(function()
+				Tracers:Clean(vape.Categories.Friends.Update.Event:Connect(function()
 					ColorFunc(Color.Hue, Color.Sat, Color.Value)
 				end))
 				Tracers:Clean(runService.RenderStepped:Connect(Loop))

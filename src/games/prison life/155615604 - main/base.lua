@@ -80,7 +80,6 @@ local function isFriend(plr, recolor)
 	if vape.Categories.Friends.Options['Use friends'].Enabled then
 		local friend = table.find(vape.Categories.Friends.ListEnabled, plr.Name) and true
 		if recolor then
-			friend = friend and vape.Categories.Friends.Options['Recolor visuals'].Enabled
 		end
 		return friend
 	end
@@ -445,7 +444,7 @@ run(function()
 		end
 
 		if isFriend(entity.Player, true) then
-			return Color3.fromHSV(vape.Categories.Friends.Options['Friends color'].Hue, vape.Categories.Friends.Options['Friends color'].Sat, vape.Categories.Friends.Options['Friends color'].Value)
+			return Color3.fromRGB(0, 255, 0)
 		end
 
 		local color = tostring(entity.Player.TeamColor) ~= 'White' and entity.Player.TeamColor.Color or nil
@@ -661,7 +660,7 @@ run(function()
 
 	vape:Clean(entitylib.Events.EntityUpdated:Connect(function(entity)
 		if entity.Player and entity.Player.Team == teams.Inmates then
-			vape.Categories.Friends.ColorUpdate:Fire()
+			vape.Categories.Friends.Update:Fire()
 		end
 	end))
 

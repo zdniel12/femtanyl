@@ -73,8 +73,7 @@ entitylib.getEntityColor = function(entity)
 
 	local friends = vape.Categories.Friends
 	if table.find(friends.ListEnabled, entity.Name) then
-		local color = friends.Options['Friends color']
-		return Color3.fromHSV(color.Hue, color.Sat, color.Value)
+		return Color3.fromRGB(0, 255, 0)
 	end
 
 	local teamColor = entity.TeamColor

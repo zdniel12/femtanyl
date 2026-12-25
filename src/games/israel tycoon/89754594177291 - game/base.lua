@@ -19,8 +19,6 @@ local sessioninfo = vape.Libraries.sessioninfo
 
 local friends = vape.Categories.Friends
 local useFriends = friends.Options['Use friends']
-local recolorFriends = friends.Options['Recolor visuals']
-local friendsColor = friends.Options['Friends color']
 
 local israel = {
 	Tycoons = nil,
@@ -33,7 +31,6 @@ local function isFriend(plr, recolor)
 
 	local friend = table.find(friends.ListEnabled, plr.Name) and true
 	if recolor then
-		friend = friend and recolorFriends.Enabled
 	end
 
 	return friend
@@ -129,7 +126,7 @@ run(function()
 
 	entitylib.getEntityColor = function(ent)
 		if isFriend(ent.Player, true) then
-			return Color3.fromHSV(friendsColor.Hue, friendsColor.Sat, friendsColor.Value)
+			return Color3.fromRGB(0, 255, 0)
 		end
 	end
 end)

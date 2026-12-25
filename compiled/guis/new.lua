@@ -926,11 +926,6 @@ function vape:LoadGUI()
 	]]
 	do
 		local friends
-		local friendscolor = {
-			Hue = 1,
-			Sat = 1,
-			Value = 1
-		}
 	
 		friends = vape:CreateCategoryList({
 			Name = 'Friends',
@@ -941,46 +936,18 @@ function vape:LoadGUI()
 			Player = true,
 			Function = function()
 				friends.Update:Fire()
-				friends.ColorUpdate:Fire(friendscolor.Hue, friendscolor.Sat, friendscolor.Value)
 			end
 		})
 		friends.Update = Instance.new('BindableEvent')
-		friends.ColorUpdate = Instance.new('BindableEvent')
-		friends:CreateToggle({
-			Name = 'Recolor visuals',
-			Darker = true,
-			Default = true,
-			Function = function()
-				friends.Update:Fire()
-				friends.ColorUpdate:Fire(friendscolor.Hue, friendscolor.Sat, friendscolor.Value)
-			end
-		})
-		friendscolor = friends:CreateColorSlider({
-			Name = 'Friends color',
-			Darker = true,
-			Function = function(hue, sat, val)
-				for _, v in friends.Object.Children:GetChildren() do
-					local dot = v:FindFirstChild('Dot')
-					if dot and dot.BackgroundColor3 ~= color.Light(uipallet.Main, 0.37) then
-						dot.BackgroundColor3 = Color3.fromHSV(hue, sat, val)
-						dot.Dot.BackgroundColor3 = dot.BackgroundColor3
-					end
-				end
-	
-				friends.ColorUpdate:Fire(hue, sat, val)
-			end
-		})
 		friends:CreateToggle({
 			Name = 'Use friends',
 			Darker = true,
 			Default = true,
 			Function = function()
 				friends.Update:Fire()
-				friends.ColorUpdate:Fire(friendscolor.Hue, friendscolor.Sat, friendscolor.Value)
 			end
 		})
 		vape:Clean(friends.Update)
-		vape:Clean(friends.ColorUpdate)
 	end
 	
 	--[[
@@ -4486,23 +4453,7 @@ components = {
 		windowlist.FillDirectionMaxCells = 4
 		windowlist.SortOrder = Enum.SortOrder.LayoutOrder
 		windowlist.Parent = children
-		local colorButton = Instance.new('TextButton')
-		colorButton.AutoButtonColor = false
-		colorButton.BackgroundColor3 = color.Light(uipallet.Main, 0.02)
-		colorButton.FontFace = uipallet.Font
-		colorButton.Position = UDim2.fromOffset(14, 43)
-		colorButton.Size = UDim2.fromOffset(122, 25)
-		colorButton.Text = 'Friend color'
-		colorButton.TextColor3 = uipallet.Text
-		colorButton.TextSize = 12
-		colorButton.Parent = window
-		addCorner(colorButton, UDim.new(0, 4))
-		local colorPreview = Instance.new('Frame')
-		colorPreview.BackgroundColor3 = Color3.fromHSV(friends.Options['Friends color'].Hue, friends.Options['Friends color'].Sat, friends.Options['Friends color'].Value)
-		colorPreview.Position = UDim2.new(1, -22, 0, 7)
-		colorPreview.Size = UDim2.fromOffset(12, 12)
-		colorPreview.Parent = colorButton
-		addCorner(colorPreview, UDim.new(1, 0))
+		
 		local entries = {}
 		local searchedUser
 		
@@ -4550,7 +4501,7 @@ components = {
 			status.Position = UDim2.fromOffset(59, 32)
 			status.Size = UDim2.new(1, -66, 0, 20)
 			status.Text = friend and 'Friend' or 'Add friend'
-			status.TextColor3 = friend and Color3.fromHSV(friends.Options['Friends color'].Hue, friends.Options['Friends color'].Sat, friends.Options['Friends color'].Value) or color.Dark(uipallet.Text, 0.16)
+			status.TextColor3 = friend and Color3.fromRGB(0, 255, 0) or color.Dark(uipallet.Text, 0.16)
 			status.TextSize = 11
 			status.TextXAlignment = Enum.TextXAlignment.Left
 			status.Parent = card
@@ -4591,7 +4542,6 @@ components = {
 			if searchedUser and not listed[searchedUser.Name] and searchedUser.Name:lower():find(query, 1, true) then
 				addPlayerCard(searchedUser.Name, searchedUser.UserId)
 			end
-			colorPreview.BackgroundColor3 = Color3.fromHSV(friends.Options['Friends color'].Hue, friends.Options['Friends color'].Sat, friends.Options['Friends color'].Value)
 		end
 		
 		box:GetPropertyChangedSignal('Text'):Connect(function()
@@ -4640,29 +4590,11 @@ components = {
 			})
 		end)
 		
-		colorButton.MouseButton1Click:Connect(function()
-			if friends.Button.Enabled then
-				friends.Button:Toggle()
-			else
-				window.Visible = false
-				clickgui.Visible = true
-			end
-			friends.Object.Visible = true
-			if not friends.Expanded then
-				friends:Expand()
-			end
-			friends.Settings.Visible = true
-			friends.Options['Friends color'].Object.Visible = true
-		end)
 		
 		vape:Clean(friends.Update.Event:Connect(function()
 			component:Refresh()
 		end))
 		
-		vape:Clean(friends.ColorUpdate.Event:Connect(function(hue, sat, value)
-			colorPreview.BackgroundColor3 = Color3.fromHSV(hue, sat, value)
-			component:Refresh()
-		end))
 		
 		vape:Clean(playersService.PlayerAdded:Connect(function()
 			component:Refresh()

@@ -77,23 +77,7 @@ windowlist.CellPadding = UDim2.fromOffset(6, 6)
 windowlist.FillDirectionMaxCells = 4
 windowlist.SortOrder = Enum.SortOrder.LayoutOrder
 windowlist.Parent = children
-local colorButton = Instance.new('TextButton')
-colorButton.AutoButtonColor = false
-colorButton.BackgroundColor3 = color.Light(uipallet.Main, 0.02)
-colorButton.FontFace = uipallet.Font
-colorButton.Position = UDim2.fromOffset(14, 43)
-colorButton.Size = UDim2.fromOffset(122, 25)
-colorButton.Text = 'Friend color'
-colorButton.TextColor3 = uipallet.Text
-colorButton.TextSize = 12
-colorButton.Parent = window
-addCorner(colorButton, UDim.new(0, 4))
-local colorPreview = Instance.new('Frame')
-colorPreview.BackgroundColor3 = Color3.fromHSV(friends.Options['Friends color'].Hue, friends.Options['Friends color'].Sat, friends.Options['Friends color'].Value)
-colorPreview.Position = UDim2.new(1, -22, 0, 7)
-colorPreview.Size = UDim2.fromOffset(12, 12)
-colorPreview.Parent = colorButton
-addCorner(colorPreview, UDim.new(1, 0))
+
 local entries = {}
 local searchedUser
 
@@ -141,7 +125,7 @@ local function addPlayerCard(name, userId)
 	status.Position = UDim2.fromOffset(59, 32)
 	status.Size = UDim2.new(1, -66, 0, 20)
 	status.Text = friend and 'Friend' or 'Add friend'
-	status.TextColor3 = friend and Color3.fromHSV(friends.Options['Friends color'].Hue, friends.Options['Friends color'].Sat, friends.Options['Friends color'].Value) or color.Dark(uipallet.Text, 0.16)
+	status.TextColor3 = friend and Color3.fromRGB(0, 255, 0) or color.Dark(uipallet.Text, 0.16)
 	status.TextSize = 11
 	status.TextXAlignment = Enum.TextXAlignment.Left
 	status.Parent = card
@@ -182,7 +166,6 @@ function component:Refresh()
 	if searchedUser and not listed[searchedUser.Name] and searchedUser.Name:lower():find(query, 1, true) then
 		addPlayerCard(searchedUser.Name, searchedUser.UserId)
 	end
-	colorPreview.BackgroundColor3 = Color3.fromHSV(friends.Options['Friends color'].Hue, friends.Options['Friends color'].Sat, friends.Options['Friends color'].Value)
 end
 
 box:GetPropertyChangedSignal('Text'):Connect(function()
@@ -231,29 +214,11 @@ holder.MouseLeave:Connect(function()
 	})
 end)
 
-colorButton.MouseButton1Click:Connect(function()
-	if friends.Button.Enabled then
-		friends.Button:Toggle()
-	else
-		window.Visible = false
-		clickgui.Visible = true
-	end
-	friends.Object.Visible = true
-	if not friends.Expanded then
-		friends:Expand()
-	end
-	friends.Settings.Visible = true
-	friends.Options['Friends color'].Object.Visible = true
-end)
 
 vape:Clean(friends.Update.Event:Connect(function()
 	component:Refresh()
 end))
 
-vape:Clean(friends.ColorUpdate.Event:Connect(function(hue, sat, value)
-	colorPreview.BackgroundColor3 = Color3.fromHSV(hue, sat, value)
-	component:Refresh()
-end))
 
 vape:Clean(playersService.PlayerAdded:Connect(function()
 	component:Refresh()

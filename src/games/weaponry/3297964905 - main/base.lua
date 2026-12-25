@@ -82,8 +82,7 @@ entitylib.getEntityColor = function(entity)
 	if not (entity and vape.Settings.Modules.Options['Use team color'].Enabled) then return end
 	local friends = vape.Categories.Friends
 	if table.find(friends.ListEnabled, entity.Name) then
-		local color = friends.Options['Friends color']
-		return Color3.fromHSV(color.Hue, color.Sat, color.Value)
+		return Color3.fromRGB(0, 255, 0)
 	end
 	local teamColor = entity.TeamColor
 	return tostring(teamColor) ~= 'White' and teamColor.Color or nil

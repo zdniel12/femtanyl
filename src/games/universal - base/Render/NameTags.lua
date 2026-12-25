@@ -13,10 +13,20 @@ local Teammates
 local FriendBorder
 local DistanceCheck
 local DistanceLimit
+local Mode
 local Strings, Sizes, Reference = {}, {}, {}
 local Folder = Instance.new('Folder')
 Folder.Parent = vape.gui
 local methodused
+local friendColor = Color3.fromRGB(0, 255, 0)
+
+local function isNewFriend(entity)
+	return entity.Player and table.find(vape.Categories.Friends.ListEnabled, entity.Player.Name) ~= nil
+end
+
+local function isNewMode()
+	return Mode.Value == 'New'
+end
 
 local Added = {
 	Normal = function(entity)
@@ -29,8 +39,8 @@ local Added = {
 
 		Strings[entity] = entity.Player and whitelist:tag(entity.Player, true, true)..(DisplayName.Enabled and entity.Player.DisplayName or entity.Player.Name) or entity.Character.Name
 
-		if Health.Enabled then
-			local healthColor = Color3.fromHSV(math.clamp(entity.Health / entity.MaxHealth, 0, 1) / 2.5, 0.89, 0.75)
+		if Health.Enabled or isNewMode() then
+			local healthColor = isNewMode() and (isNewFriend(entity) and friendColor or Color3.fromRGB(255, 0, 0)) or Color3.fromHSV(math.clamp(entity.Health / entity.MaxHealth, 0, 1) / 2.5, 0.89, 0.75)
 			Strings[entity] = Strings[entity]..' <font color="#'..healthColor:ToHex()..'">'..math.round(entity.Health)..'</font>'
 		end
 
@@ -51,13 +61,20 @@ local Added = {
 		nametag.BorderSizePixel = 0
 		nametag.Visible = false
 		nametag.Text = Strings[entity]
-		nametag.TextColor3 = entitylib.getEntityColor(entity) or Color3.fromHSV(Color.Hue, Color.Sat, Color.Value)
+		nametag.TextColor3 = isNewMode() and (isNewFriend(entity) and friendColor or Color3.fromRGB(255, 0, 0)) or entitylib.getEntityColor(entity) or Color3.fromHSV(Color.Hue, Color.Sat, Color.Value)
 		nametag.RichText = true
 		nametag.Parent = Folder
 
-		if FriendBorder.Enabled and not entity.Targetable then
+		if isNewMode() then
+			local outline = Instance.new('UIStroke')
+			outline.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+			outline.Color = friendColor
+			outline.Thickness = 2
+			outline.Enabled = isNewFriend(entity)
+			outline.Parent = nametag
+		elseif FriendBorder.Enabled and not entity.Targetable then
 			nametag.BorderSizePixel = 2
-			nametag.BorderColor3 = Color3.new(0, 1, 0)
+			nametag.BorderColor3 = friendColor
 		end
 
 		Reference[entity] = nametag
@@ -79,7 +96,7 @@ local Added = {
 		nametag.Text.ZIndex = 2
 		Strings[entity] = entity.Player and whitelist:tag(entity.Player, true)..(DisplayName.Enabled and entity.Player.DisplayName or entity.Player.Name) or entity.Character.Name
 
-		if Health.Enabled then
+		if Health.Enabled or isNewMode() then
 			Strings[entity] = Strings[entity]..' '..math.round(entity.Health)
 		end
 
@@ -88,7 +105,13 @@ local Added = {
 		end
 
 		nametag.Text.Text = Strings[entity]
-		nametag.Text.Color = entitylib.getEntityColor(entity) or Color3.fromHSV(Color.Hue, Color.Sat, Color.Value)
+		nametag.Text.Color = isNewMode() and (isNewFriend(entity) and friendColor or Color3.fromRGB(255, 0, 0)) or entitylib.getEntityColor(entity) or Color3.fromHSV(Color.Hue, Color.Sat, Color.Value)
+		nametag.Outline = Drawing.new('Square')
+		nametag.Outline.Filled = false
+		nametag.Outline.Thickness = 2
+		nametag.Outline.Color = friendColor
+		nametag.Outline.Visible = isNewMode() and isNewFriend(entity)
+		nametag.Outline.ZIndex = 3
 		nametag.BG.Size = Vector2.new(nametag.Text.TextBounds.X + 8, nametag.Text.TextBounds.Y + 7)
 		Reference[entity] = nametag
 	end
@@ -136,8 +159,8 @@ local Updated = {
 			Sizes[entity] = nil
 			Strings[entity] = entity.Player and whitelist:tag(entity.Player, true, true)..(DisplayName.Enabled and entity.Player.DisplayName or entity.Player.Name) or entity.Character.Name
 
-			if Health.Enabled then
-				local color = Color3.fromHSV(math.clamp(entity.Health / entity.MaxHealth, 0, 1) / 2.5, 0.89, 0.75)
+			if Health.Enabled or isNewMode() then
+				local color = isNewMode() and (isNewFriend(entity) and friendColor or Color3.fromRGB(255, 0, 0)) or Color3.fromHSV(math.clamp(entity.Health / entity.MaxHealth, 0, 1) / 2.5, 0.89, 0.75)
 				Strings[entity] = Strings[entity]..' <font color="#'..color:ToHex()..'">'..math.round(entity.Health)..'</font>'
 			end
 
@@ -148,6 +171,11 @@ local Updated = {
 			local size = getfontbounds(removeTags(Strings[entity]), nametag.TextSize, nametag.FontFace, Vector2.new(100000, 100000))
 			nametag.Size = UDim2.fromOffset(size.X + 8, size.Y + 7)
 			nametag.Text = Strings[entity]
+			if isNewMode() then
+				nametag.TextColor3 = isNewFriend(entity) and friendColor or Color3.fromRGB(255, 0, 0)
+				local outline = nametag:FindFirstChildOfClass('UIStroke')
+				if outline then outline.Enabled = isNewFriend(entity) end
+			end
 		end
 	end,
 	Drawing = function(entity)
@@ -159,7 +187,7 @@ local Updated = {
 			Sizes[entity] = nil
 			Strings[entity] = entity.Player and whitelist:tag(entity.Player, true)..(DisplayName.Enabled and entity.Player.DisplayName or entity.Player.Name) or entity.Character.Name
 
-			if Health.Enabled then
+			if Health.Enabled or isNewMode() then
 				Strings[entity] = Strings[entity]..' '..math.round(entity.Health)
 			end
 
@@ -171,7 +199,8 @@ local Updated = {
 			end
 
 			nametag.BG.Size = Vector2.new(nametag.Text.TextBounds.X + 8, nametag.Text.TextBounds.Y + 7)
-			nametag.Text.Color = entitylib.getEntityColor(entity) or Color3.fromHSV(Color.Hue, Color.Sat, Color.Value)
+			nametag.Text.Color = isNewMode() and (isNewFriend(entity) and friendColor or Color3.fromRGB(255, 0, 0)) or entitylib.getEntityColor(entity) or Color3.fromHSV(Color.Hue, Color.Sat, Color.Value)
+			nametag.Outline.Visible = isNewMode() and isNewFriend(entity)
 		end
 	end
 }
@@ -228,6 +257,7 @@ local Loop = {
 				if distance < DistanceLimit.ValueMin or distance > DistanceLimit.ValueMax then
 					nametag.Text.Visible = false
 					nametag.BG.Visible = false
+					nametag.Outline.Visible = false
 					continue
 				end
 			end
@@ -235,6 +265,7 @@ local Loop = {
 			local headPos, headVis = gameCamera:WorldToViewportPoint(entity.RootPart.Position + Vector3.new(0, entity.HipHeight + 1, 0))
 			nametag.Text.Visible = headVis
 			nametag.BG.Visible = headVis
+			nametag.Outline.Visible = headVis and isNewMode() and isNewFriend(entity)
 			if not headVis then
 				continue
 			end
@@ -249,6 +280,8 @@ local Loop = {
 			end
 
 			nametag.BG.Position = Vector2.new(headPos.X - (nametag.BG.Size.X / 2), headPos.Y - nametag.BG.Size.Y)
+			nametag.Outline.Position = nametag.BG.Position
+			nametag.Outline.Size = nametag.BG.Size
 			nametag.Text.Position = nametag.BG.Position + Vector2.new(4, 3)
 		end
 	end
@@ -283,10 +316,16 @@ NameTags = vape.Categories.Render:CreateModule({
 				end
 			end
 			if ColorFunc[methodused] then
-				NameTags:Clean(vape.Categories.Friends.ColorUpdate.Event:Connect(function()
+				NameTags:Clean(vape.Categories.Friends.Update.Event:Connect(function()
 					ColorFunc[methodused](Color.Hue, Color.Sat, Color.Value)
 				end))
 			end
+			NameTags:Clean(vape.Categories.Friends.Update.Event:Connect(function()
+				if isNewMode() then
+					NameTags:Toggle()
+					NameTags:Toggle()
+				end
+			end))
 			if Loop[methodused] then
 				NameTags:Clean(runService.RenderStepped:Connect(Loop[methodused]))
 			end
@@ -299,6 +338,21 @@ NameTags = vape.Categories.Render:CreateModule({
 		end
 	end,
 	Tooltip = 'Renders nametags on entities through walls.'
+})
+Mode = NameTags:CreateDropdown({
+	Name = 'Mode',
+	List = {'Default', 'New'},
+	Function = function()
+		local newMode = isNewMode()
+		Color.Object.Visible = not newMode
+		Health.Object.Visible = not newMode
+		FriendBorder.Object.Visible = not newMode
+		Distance.Object.Visible = not newMode
+		if NameTags.Enabled then
+			NameTags:Toggle()
+			NameTags:Toggle()
+		end
+	end
 })
 Targets = NameTags:CreateTargets({
 	Players = true,

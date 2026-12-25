@@ -98,7 +98,7 @@ Tracers = vape.Categories.Render:CreateModule({
 				end
 				Added(entity)
 			end))
-			Tracers:Clean(vape.Categories.Friends.ColorUpdate.Event:Connect(function()
+			Tracers:Clean(vape.Categories.Friends.Update.Event:Connect(function()
 				ColorFunc(Color.Hue, Color.Sat, Color.Value)
 			end))
 			Tracers:Clean(runService.RenderStepped:Connect(Loop))

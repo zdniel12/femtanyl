@@ -111,11 +111,6 @@ vape.Categories.Main:CreateDivider({
 ]]
 do
 	local friends
-	local friendscolor = {
-		Hue = 1,
-		Sat = 1,
-		Value = 1
-	}
 
 	friends = vape:CreateCategoryList({
 		Name = 'Friends',
@@ -126,46 +121,18 @@ do
 		Player = true,
 		Function = function()
 			friends.Update:Fire()
-			friends.ColorUpdate:Fire(friendscolor.Hue, friendscolor.Sat, friendscolor.Value)
 		end
 	})
 	friends.Update = Instance.new('BindableEvent')
-	friends.ColorUpdate = Instance.new('BindableEvent')
-	friends:CreateToggle({
-		Name = 'Recolor visuals',
-		Darker = true,
-		Default = true,
-		Function = function()
-			friends.Update:Fire()
-			friends.ColorUpdate:Fire(friendscolor.Hue, friendscolor.Sat, friendscolor.Value)
-		end
-	})
-	friendscolor = friends:CreateColorSlider({
-		Name = 'Friends color',
-		Darker = true,
-		Function = function(hue, sat, val)
-			for _, v in friends.Object.Children:GetChildren() do
-				local dot = v:FindFirstChild('Dot')
-				if dot and dot.BackgroundColor3 ~= color.Light(uipallet.Main, 0.37) then
-					dot.BackgroundColor3 = Color3.fromHSV(hue, sat, val)
-					dot.Dot.BackgroundColor3 = dot.BackgroundColor3
-				end
-			end
-
-			friends.ColorUpdate:Fire(hue, sat, val)
-		end
-	})
 	friends:CreateToggle({
 		Name = 'Use friends',
 		Darker = true,
 		Default = true,
 		Function = function()
 			friends.Update:Fire()
-			friends.ColorUpdate:Fire(friendscolor.Hue, friendscolor.Sat, friendscolor.Value)
 		end
 	})
 	vape:Clean(friends.Update)
-	vape:Clean(friends.ColorUpdate)
 end
 
 --[[

@@ -64,7 +64,7 @@ Radar = vape:CreateOverlay({
 				Added(entity)
 			end))
 
-			Radar:Clean(vape.Categories.Friends.ColorUpdate.Event:Connect(function()
+			Radar:Clean(vape.Categories.Friends.Update.Event:Connect(function()
 				for entity, dot in Reference do
 					dot.BackgroundColor3 = entitylib.getEntityColor(entity) or Color3.fromHSV(PlayerColor.Hue, PlayerColor.Sat, PlayerColor.Value)
 				end

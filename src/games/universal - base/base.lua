@@ -92,11 +92,10 @@ local function calculateMoveVector(vec)
 	return vec.Unit == vec.Unit and vec.Unit or Vector3.zero
 end
 
-local function isFriend(plr, recolor)
+local function isFriend(plr)
 	if vape.Categories.Friends.Options['Use friends'].Enabled then
 		local friend = table.find(vape.Categories.Friends.ListEnabled, plr.Name) and true
 		if recolor then
-			friend = friend and vape.Categories.Friends.Options['Recolor visuals'].Enabled
 		end
 		return friend
 	end
@@ -425,8 +424,8 @@ run(function()
 	entitylib.getEntityColor = function(entity)
 		entity = entity.Player
 		if not (entity and vape.Settings.Modules.Options['Use team color'].Enabled) then return end
-		if isFriend(entity, true) then
-			return Color3.fromHSV(vape.Categories.Friends.Options['Friends color'].Hue, vape.Categories.Friends.Options['Friends color'].Sat, vape.Categories.Friends.Options['Friends color'].Value)
+		if isFriend(entity) then
+			return Color3.fromRGB(0, 255, 0)
 		end
 		return tostring(entity.TeamColor) ~= 'White' and entity.TeamColor.Color or nil
 	end

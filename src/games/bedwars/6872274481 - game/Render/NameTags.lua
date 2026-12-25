@@ -283,7 +283,7 @@ NameTags = vape.Categories.Render:CreateModule({
 				end
 			end
 			if ColorFunc[methodused] then
-				NameTags:Clean(vape.Categories.Friends.ColorUpdate.Event:Connect(function()
+				NameTags:Clean(vape.Categories.Friends.Update.Event:Connect(function()
 					ColorFunc[methodused](Color.Hue, Color.Sat, Color.Value)
 				end))
 			end

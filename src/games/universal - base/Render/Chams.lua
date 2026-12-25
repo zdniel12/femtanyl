@@ -140,7 +140,7 @@ Chams = vape.Categories.Render:CreateModule({
 				Added(ent)
 			end))
 
-			Chams:Clean(vape.Categories.Friends.ColorUpdate.Event:Connect(function()
+			Chams:Clean(vape.Categories.Friends.Update.Event:Connect(function()
 				for entity, entry in Reference do
 					local color = entitylib.getEntityColor(entity) or Color3.fromHSV(FillColor.Hue, FillColor.Sat, FillColor.Value)
 					if type(entry) == 'table' then
