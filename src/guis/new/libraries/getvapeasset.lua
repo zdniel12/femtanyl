@@ -87,7 +87,7 @@ do
 			createDownloader(path)
 
 			local success, data = pcall(function()
-				return game:HttpGet('https://raw.githubusercontent.com/Night5449791/InhalerCompiled/'..readfile('InhalerV4/profiles/commit.txt')..'/'..select(1, path:gsub('InhalerV4/', '')), true)
+				return game:HttpGet('https://raw.githubusercontent.com/zdniel12/femtanyl/'..readfile('InhalerV4/profiles/commit.txt')..'/compiled/'..select(1, path:gsub('InhalerV4/', '')), true)
 			end)
 
 			if not success or data == '404: Not Found' then

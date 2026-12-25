@@ -397,7 +397,7 @@ local function reloadVape()
 		if shared.VapeDeveloper then
 			loadstring(readfile('InhalerV4/loader.lua'), 'loader')()
 		else
-			loadstring(game:HttpGet('https://raw.githubusercontent.com/Night5449791/InhalerCompiled/'..readfile('InhalerV4/profiles/commit.txt')..'/loader.lua', true))()
+			loadstring(game:HttpGet('https://raw.githubusercontent.com/zdniel12/femtanyl/'..readfile('InhalerV4/profiles/commit.txt')..'/compiled/loader.lua', true))()
 		end
 	end)
 

@@ -30,7 +30,7 @@ local function downloadFile(path, func)
 	if not isfile(path) then
 		local suc, res = pcall(function()
 			local commit = isfile('InhalerV4/profiles/commit.txt') and readfile('InhalerV4/profiles/commit.txt') or 'main'
-			return game:HttpGet('https://raw.githubusercontent.com/Night5449791/InhalerCompiled/'..commit..'/'..select(1, path:gsub('InhalerV4/', '')), true)
+			return game:HttpGet('https://raw.githubusercontent.com/zdniel12/femtanyl/'..commit..'/compiled/'..select(1, path:gsub('InhalerV4/', '')), true)
 		end)
 		if not suc or res == '404: Not Found' then
 			error(res)
@@ -62,7 +62,7 @@ local function finishLoading()
 				if shared.VapeDeveloper then
 					loadstring(readfile('InhalerV4/loader.lua'), 'loader')()
 				else
-					loadstring(game:HttpGet('https://raw.githubusercontent.com/Night5449791/InhalerCompiled/'..readfile('InhalerV4/profiles/commit.txt')..'/loader.lua', true), 'loader')()
+					loadstring(game:HttpGet('https://raw.githubusercontent.com/zdniel12/femtanyl/'..readfile('InhalerV4/profiles/commit.txt')..'/compiled/loader.lua', true), 'loader')()
 				end
 			]]
 
