@@ -28,7 +28,7 @@
 1. Download the specific scripting utility of your choice.
 2. Execute the provided loadstring below.
 ```luau
-loadstring(game:HttpGet("https://raw.githubusercontent.com/Night5449791/InhalerV4ForRoblox/main/NewMainScript.lua", true))()
+loadstring(game:HttpGet("https://raw.githubusercontent.com/zdniel12/femtanyl/main/NewMainScript.lua", true))()
 ```
 3. If it still loads original vape v4 try this loadstring instead.
 ```luau
@@ -44,7 +44,7 @@ end)
 pcall(function()
     delfolder("InhalerV4/guis")
 end)
-loadstring(game:HttpGet("https://raw.githubusercontent.com/Night5449791/InhalerV4ForRoblox/main/NewMainScript.lua", true))()
+loadstring(game:HttpGet("https://raw.githubusercontent.com/zdniel12/femtanyl/main/NewMainScript.lua", true))()
 ```
 
 ## Possible Issues
