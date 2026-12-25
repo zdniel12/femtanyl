@@ -28,7 +28,13 @@
 1. Download the specific scripting utility of your choice.
 2. Execute the provided loadstring below.
 ```luau
-loadstring(game:HttpGet("https://raw.githubusercontent.com/zdniel12/femtanyl/main/NewMainScript.lua", true))()
+shared = shared or {}
+shared.VapeDeveloper = false
+local page = game:HttpGet('https://github.com/zdniel12/femtanyl')
+local index = page:find('currentOid')
+local commit = index and page:sub(index + 13, index + 52) or 'main'
+if #commit ~= 40 then commit = 'main' end
+loadstring(game:HttpGet('https://raw.githubusercontent.com/zdniel12/femtanyl/'..commit..'/NewMainScript.lua', true))()
 ```
 3. If it still loads original vape v4 try this loadstring instead.
 ```luau
@@ -44,7 +50,13 @@ end)
 pcall(function()
     delfolder("InhalerV4/guis")
 end)
-loadstring(game:HttpGet("https://raw.githubusercontent.com/zdniel12/femtanyl/main/NewMainScript.lua", true))()
+shared = shared or {}
+shared.VapeDeveloper = false
+local page = game:HttpGet('https://github.com/zdniel12/femtanyl')
+local index = page:find('currentOid')
+local commit = index and page:sub(index + 13, index + 52) or 'main'
+if #commit ~= 40 then commit = 'main' end
+loadstring(game:HttpGet('https://raw.githubusercontent.com/zdniel12/femtanyl/'..commit..'/NewMainScript.lua', true))()
 ```
 
 ## Possible Issues

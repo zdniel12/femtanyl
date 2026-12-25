@@ -21,7 +21,8 @@ local function downloadFile(path, func)
 		end
 
 		local suc, res = pcall(function()
-			return game:HttpGet('https://raw.githubusercontent.com/zdniel12/femtanyl/main/compiled/'..select(1, path:gsub('InhalerV4/', '')), true)
+			local commit = isfile('InhalerV4/profiles/commit.txt') and readfile('InhalerV4/profiles/commit.txt') or 'main'
+			return game:HttpGet('https://raw.githubusercontent.com/zdniel12/femtanyl/'..commit..'/compiled/'..select(1, path:gsub('InhalerV4/', '')), true)
 		end)
 		if not suc or res == '404: Not Found' then
 			error(res)
