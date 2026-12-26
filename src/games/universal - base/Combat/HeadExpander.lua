@@ -21,7 +21,7 @@ local function restore()
 	table.clear(modified)
 end
 
-HeadExpander = vape.Categories.Blatant:CreateModule({
+HeadExpander = vape.Categories.Combat:CreateModule({
 	Name = 'Head Expander',
 	Function = function(callback)
 		if callback then

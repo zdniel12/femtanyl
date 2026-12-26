@@ -28,8 +28,14 @@ local function isNewMode()
 	return Mode.Value == 'New'
 end
 
+local function isPiercedFriend(entity)
+	local piercing = vape.Modules.Piercing
+	return piercing and piercing.Enabled and isNewFriend(entity)
+end
+
 local Added = {
 	Normal = function(entity)
+		if isPiercedFriend(entity) then return end
 		if not Targets.Players.Enabled and entity.Player then return end
 		if not Targets.NPCs.Enabled and entity.NPC then return end
 		if Teammates.Enabled and (not entity.Targetable) and (not entity.Friend) then return end
@@ -80,6 +86,7 @@ local Added = {
 		Reference[entity] = nametag
 	end,
 	Drawing = function(entity)
+		if isPiercedFriend(entity) then return end
 		if not Targets.Players.Enabled and entity.Player then return end
 		if not Targets.NPCs.Enabled and entity.NPC then return end
 		if Teammates.Enabled and (not entity.Targetable) and (not entity.Friend) then return end
@@ -321,7 +328,7 @@ NameTags = vape.Categories.Render:CreateModule({
 				end))
 			end
 			NameTags:Clean(vape.Categories.Friends.Update.Event:Connect(function()
-				if isNewMode() then
+				if NameTags.Enabled then
 					NameTags:Toggle()
 					NameTags:Toggle()
 				end

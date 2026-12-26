@@ -1543,6 +1543,157 @@ run(function()
 	})
 end)
 
+run(function()
+	local HeadExpander
+	local Targets
+	local Size
+	local PartType
+	local Invisible
+	local modified = {}
+	
+	local function isFriendEntity(entity)
+		return entity.Player and table.find(vape.Categories.Friends.ListEnabled, entity.Player.Name) ~= nil
+	end
+	
+	local function restore()
+		for part, data in modified do
+			if part.Parent then
+				part.Size = data.Size
+				part.Transparency = data.Transparency
+				part.CanCollide = data.CanCollide
+				part.Massless = data.Massless
+			end
+		end
+		table.clear(modified)
+	end
+	
+	HeadExpander = vape.Categories.Combat:CreateModule({
+		Name = 'Head Expander',
+		Function = function(callback)
+			if callback then
+				repeat
+					for _, entity in entitylib.List do
+						if not isFriendEntity(entity) then
+							if (Targets.Players.Enabled and entity.Player) or (Targets.NPCs.Enabled and entity.NPC) then
+								local parts = {}
+								if PartType.Value == 'Root Part' then
+									if entity.RootPart then table.insert(parts, entity.RootPart) end
+								elseif PartType.Value == 'Head Only' then
+									if entity.Head then table.insert(parts, entity.Head) end
+								else
+									for _, part in entity.Character:GetChildren() do
+										if part:IsA('BasePart') and part ~= entity.RootPart then table.insert(parts, part) end
+									end
+								end
+								for _, part in parts do
+									if not modified[part] then
+										modified[part] = {Size = part.Size, Transparency = part.Transparency, CanCollide = part.CanCollide, Massless = part.Massless}
+									end
+									part.Size = Vector3.new(Size.Value, Size.Value, Size.Value)
+									part.Transparency = Invisible.Enabled and 1 or 0.5
+									part.CanCollide = false
+									part.Massless = true
+								end
+							end
+						end
+					end
+					task.wait()
+				until not HeadExpander.Enabled
+			else
+				restore()
+			end
+		end,
+		Tooltip = 'Expands selected parts of target characters.'
+	})
+	Targets = HeadExpander:CreateTargets({
+		Players = true
+	})
+	Size = HeadExpander:CreateSlider({
+		Name = 'Size',
+		Min = 1,
+		Max = 12,
+		Default = 5,
+		Decimal = 1,
+		Suffix = function(val)
+			return val == 1 and 'stud' or 'studs'
+		end
+	})
+	PartType = HeadExpander:CreateDropdown({
+		Name = 'Type',
+		List = {'Full Body', 'Root Part', 'Head Only'}
+	})
+	Invisible = HeadExpander:CreateToggle({
+		Name = 'Invisible',
+		Default = true
+	})
+	
+end)
+
+run(function()
+	local Hitbox
+	local Targets
+	local Expand
+	local modified = {}
+	
+	local function isFriendEntity(entity)
+		return entity.Player and table.find(vape.Categories.Friends.ListEnabled, entity.Player.Name) ~= nil
+	end
+	
+	local function restore()
+		for part, data in modified do
+			if part.Parent then
+				part.Size = data.Size
+				part.Transparency = data.Transparency
+				part.CanCollide = data.CanCollide
+			end
+		end
+		table.clear(modified)
+	end
+	
+	Hitbox = vape.Categories.Combat:CreateModule({
+		Name = 'Hitbox',
+		Function = function(callback)
+			if callback then
+				repeat
+					for _, entity in entitylib.List do
+						if not isFriendEntity(entity) then
+							if (Targets.Players.Enabled and entity.Player) or (Targets.NPCs.Enabled and entity.NPC) then
+								local part = entity.RootPart
+								if part then
+									if not modified[part] then
+										modified[part] = {Size = part.Size, Transparency = part.Transparency, CanCollide = part.CanCollide}
+										part.Transparency = 1
+										part.CanCollide = false
+									end
+									part.Size = Vector3.new(Expand.Value, Expand.Value, Expand.Value)
+								end
+							end
+						end
+					end
+					task.wait()
+				until not Hitbox.Enabled
+			else
+				restore()
+			end
+		end,
+		Tooltip = 'Expands the target root part.'
+	})
+	Targets = Hitbox:CreateTargets({
+		Players = true
+	})
+	Expand = Hitbox:CreateSlider({
+		Name = 'Size',
+		Min = 1,
+		Max = 12,
+		Default = 6,
+		Decimal = 1,
+		Suffix = function(val)
+			return val == 1 and 'stud' or 'studs'
+		end
+	})
+	
+end)
+
 local mouseClicked
 run(function()
 	local SilentAim
@@ -2771,157 +2922,6 @@ run(function()
 		end,
 		Default = true
 	})
-end)
-
-run(function()
-	local HeadExpander
-	local Targets
-	local Size
-	local PartType
-	local Invisible
-	local modified = {}
-	
-	local function isFriendEntity(entity)
-		return entity.Player and table.find(vape.Categories.Friends.ListEnabled, entity.Player.Name) ~= nil
-	end
-	
-	local function restore()
-		for part, data in modified do
-			if part.Parent then
-				part.Size = data.Size
-				part.Transparency = data.Transparency
-				part.CanCollide = data.CanCollide
-				part.Massless = data.Massless
-			end
-		end
-		table.clear(modified)
-	end
-	
-	HeadExpander = vape.Categories.Blatant:CreateModule({
-		Name = 'Head Expander',
-		Function = function(callback)
-			if callback then
-				repeat
-					for _, entity in entitylib.List do
-						if not isFriendEntity(entity) then
-							if (Targets.Players.Enabled and entity.Player) or (Targets.NPCs.Enabled and entity.NPC) then
-								local parts = {}
-								if PartType.Value == 'Root Part' then
-									if entity.RootPart then table.insert(parts, entity.RootPart) end
-								elseif PartType.Value == 'Head Only' then
-									if entity.Head then table.insert(parts, entity.Head) end
-								else
-									for _, part in entity.Character:GetChildren() do
-										if part:IsA('BasePart') and part ~= entity.RootPart then table.insert(parts, part) end
-									end
-								end
-								for _, part in parts do
-									if not modified[part] then
-										modified[part] = {Size = part.Size, Transparency = part.Transparency, CanCollide = part.CanCollide, Massless = part.Massless}
-									end
-									part.Size = Vector3.new(Size.Value, Size.Value, Size.Value)
-									part.Transparency = Invisible.Enabled and 1 or 0.5
-									part.CanCollide = false
-									part.Massless = true
-								end
-							end
-						end
-					end
-					task.wait()
-				until not HeadExpander.Enabled
-			else
-				restore()
-			end
-		end,
-		Tooltip = 'Expands selected parts of target characters.'
-	})
-	Targets = HeadExpander:CreateTargets({
-		Players = true
-	})
-	Size = HeadExpander:CreateSlider({
-		Name = 'Size',
-		Min = 1,
-		Max = 12,
-		Default = 5,
-		Decimal = 1,
-		Suffix = function(val)
-			return val == 1 and 'stud' or 'studs'
-		end
-	})
-	PartType = HeadExpander:CreateDropdown({
-		Name = 'Type',
-		List = {'Full Body', 'Root Part', 'Head Only'}
-	})
-	Invisible = HeadExpander:CreateToggle({
-		Name = 'Invisible',
-		Default = true
-	})
-	
-end)
-
-run(function()
-	local Hitbox
-	local Targets
-	local Expand
-	local modified = {}
-	
-	local function isFriendEntity(entity)
-		return entity.Player and table.find(vape.Categories.Friends.ListEnabled, entity.Player.Name) ~= nil
-	end
-	
-	local function restore()
-		for part, data in modified do
-			if part.Parent then
-				part.Size = data.Size
-				part.Transparency = data.Transparency
-				part.CanCollide = data.CanCollide
-			end
-		end
-		table.clear(modified)
-	end
-	
-	Hitbox = vape.Categories.Blatant:CreateModule({
-		Name = 'Hitbox',
-		Function = function(callback)
-			if callback then
-				repeat
-					for _, entity in entitylib.List do
-						if not isFriendEntity(entity) then
-							if (Targets.Players.Enabled and entity.Player) or (Targets.NPCs.Enabled and entity.NPC) then
-								local part = entity.RootPart
-								if part then
-									if not modified[part] then
-										modified[part] = {Size = part.Size, Transparency = part.Transparency, CanCollide = part.CanCollide}
-										part.Transparency = 1
-										part.CanCollide = false
-									end
-									part.Size = Vector3.new(Expand.Value, Expand.Value, Expand.Value)
-								end
-							end
-						end
-					end
-					task.wait()
-				until not Hitbox.Enabled
-			else
-				restore()
-			end
-		end,
-		Tooltip = 'Expands the target root part.'
-	})
-	Targets = Hitbox:CreateTargets({
-		Players = true
-	})
-	Expand = Hitbox:CreateSlider({
-		Name = 'Size',
-		Min = 1,
-		Max = 12,
-		Default = 6,
-		Decimal = 1,
-		Suffix = function(val)
-			return val == 1 and 'stud' or 'studs'
-		end
-	})
-	
 end)
 
 run(function()
@@ -4956,8 +4956,14 @@ run(function()
 		return Mode.Value == 'New'
 	end
 	
+	local function isPiercedFriend(entity)
+		local piercing = vape.Modules.Piercing
+		return piercing and piercing.Enabled and isNewFriend(entity)
+	end
+	
 	local Added = {
 		Normal = function(entity)
+			if isPiercedFriend(entity) then return end
 			if not Targets.Players.Enabled and entity.Player then return end
 			if not Targets.NPCs.Enabled and entity.NPC then return end
 			if Teammates.Enabled and (not entity.Targetable) and (not entity.Friend) then return end
@@ -5008,6 +5014,7 @@ run(function()
 			Reference[entity] = nametag
 		end,
 		Drawing = function(entity)
+			if isPiercedFriend(entity) then return end
 			if not Targets.Players.Enabled and entity.Player then return end
 			if not Targets.NPCs.Enabled and entity.NPC then return end
 			if Teammates.Enabled and (not entity.Targetable) and (not entity.Friend) then return end
@@ -5249,7 +5256,7 @@ run(function()
 					end))
 				end
 				NameTags:Clean(vape.Categories.Friends.Update.Event:Connect(function()
-					if isNewMode() then
+					if NameTags.Enabled then
 						NameTags:Toggle()
 						NameTags:Toggle()
 					end
@@ -8786,6 +8793,97 @@ run(function()
 	})
 	Target.Object.Visible = Following.Enabled
 	
+end)
+
+run(function()
+	local Piercing
+	local modified = {}
+	
+	local function isFriendEntity(entity)
+		return entity.Player and table.find(vape.Categories.Friends.ListEnabled, entity.Player.Name) ~= nil
+	end
+	
+	local function apply(item)
+		if item:IsA('BasePart') then
+			if not modified[item] then
+				modified[item] = {
+					CanCollide = item.CanCollide,
+					CanQuery = item.CanQuery,
+					CanTouch = item.CanTouch,
+					LocalTransparencyModifier = item.LocalTransparencyModifier,
+					Type = 'BasePart'
+				}
+			end
+			item.LocalTransparencyModifier = 1
+			item.CanCollide = false
+			item.CanQuery = false
+			item.CanTouch = false
+		elseif item:IsA('Humanoid') then
+			if not modified[item] then
+				modified[item] = {DisplayDistanceType = item.DisplayDistanceType, Type = 'Humanoid'}
+			end
+			item.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
+		elseif item:IsA('Decal') or item:IsA('Texture') then
+			if not modified[item] then modified[item] = {Transparency = item.Transparency, Type = 'Transparency'} end
+			item.Transparency = 1
+		elseif item:IsA('BillboardGui') or item:IsA('SurfaceGui') or item:IsA('ParticleEmitter') or item:IsA('Trail') or item:IsA('Beam') or item:IsA('Highlight') or item:IsA('Fire') or item:IsA('Smoke') or item:IsA('Sparkles') then
+			if not modified[item] then modified[item] = {Enabled = item.Enabled, Type = 'Enabled'} end
+			item.Enabled = false
+		end
+	end
+	
+	local function restore(item, data)
+		if not item.Parent then return end
+		if data.Type == 'BasePart' then
+			item.LocalTransparencyModifier = data.LocalTransparencyModifier
+			item.CanCollide = data.CanCollide
+			item.CanQuery = data.CanQuery
+			item.CanTouch = data.CanTouch
+		elseif data.Type == 'Humanoid' then
+			item.DisplayDistanceType = data.DisplayDistanceType
+		elseif data.Type == 'Transparency' then
+			item.Transparency = data.Transparency
+		else
+			item.Enabled = data.Enabled
+		end
+	end
+	
+	local function restoreAll()
+		for item, data in modified do
+			restore(item, data)
+		end
+		table.clear(modified)
+	end
+	
+	Piercing = vape.Categories.World:CreateModule({
+		Name = 'Piercing',
+		Function = function(callback)
+			vape.Categories.Friends.Update:Fire()
+			if callback then
+				repeat
+					local active = {}
+					for _, entity in entitylib.List do
+						if isFriendEntity(entity) and entity.Character then
+							for _, item in entity.Character:GetDescendants() do
+								apply(item)
+								active[item] = true
+							end
+						end
+					end
+					for item, data in modified do
+						if not active[item] then
+							restore(item, data)
+							modified[item] = nil
+						end
+					end
+					task.wait()
+				until not Piercing.Enabled
+			else
+				restoreAll()
+			end
+		end,
+		Tooltip = 'Hides friends locally and disables their local collision and raycast queries.'
+	})
 end)
 
 run(function()

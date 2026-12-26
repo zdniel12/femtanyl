@@ -18,7 +18,7 @@ local function restore()
 	table.clear(modified)
 end
 
-Hitbox = vape.Categories.Blatant:CreateModule({
+Hitbox = vape.Categories.Combat:CreateModule({
 	Name = 'Hitbox',
 	Function = function(callback)
 		if callback then

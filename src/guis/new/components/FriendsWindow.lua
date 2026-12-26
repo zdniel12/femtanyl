@@ -94,7 +94,7 @@ local function setFriend(name)
 	friends.Update:Fire()
 end
 
-local function addPlayerCard(name, userId)
+local function addPlayerCard(name, userId, displayName)
 	local card = Instance.new('TextButton')
 	card.AutoButtonColor = false
 	card.BackgroundColor3 = color.Light(uipallet.Main, 0.02)
@@ -107,32 +107,40 @@ local function addPlayerCard(name, userId)
 	avatar.Size = UDim2.fromOffset(44, 44)
 	avatar.Parent = card
 	addCorner(avatar, UDim.new(1, 0))
-	local label = Instance.new('TextLabel')
-	label.BackgroundTransparency = 1
-	label.FontFace = uipallet.Font
-	label.Position = UDim2.fromOffset(59, 7)
-	label.Size = UDim2.new(1, -66, 0, 25)
-	label.Text = name
-	label.TextColor3 = uipallet.Text
-	label.TextSize = 12
-	label.TextTruncate = Enum.TextTruncate.AtEnd
-	label.TextXAlignment = Enum.TextXAlignment.Left
-	label.Parent = card
-	local friend = table.find(friends.ListEnabled, name) ~= nil
-	local status = Instance.new('TextLabel')
-	status.BackgroundTransparency = 1
-	status.FontFace = uipallet.Font
-	status.Position = UDim2.fromOffset(59, 32)
-	status.Size = UDim2.new(1, -66, 0, 20)
-	status.Text = friend and 'Friend' or 'Add friend'
-	status.TextColor3 = friend and Color3.fromRGB(0, 255, 0) or color.Dark(uipallet.Text, 0.16)
-	status.TextSize = 11
-	status.TextXAlignment = Enum.TextXAlignment.Left
-	status.Parent = card
+	local alias = Instance.new('TextLabel')
+	alias.BackgroundTransparency = 1
+	alias.FontFace = uipallet.Font
+	alias.Position = UDim2.fromOffset(59, 7)
+	alias.Size = UDim2.new(1, -66, 0, 25)
+	alias.Text = displayName or name
+	alias.TextColor3 = uipallet.Text
+	alias.TextSize = 12
+	alias.TextTruncate = Enum.TextTruncate.AtEnd
+	alias.TextXAlignment = Enum.TextXAlignment.Left
+	alias.Parent = card
+	local username = Instance.new('TextLabel')
+	username.BackgroundTransparency = 1
+	username.FontFace = uipallet.Font
+	username.Position = UDim2.fromOffset(59, 32)
+	username.Size = UDim2.new(1, -66, 0, 20)
+	username.Text = name
+	username.TextColor3 = table.find(friends.ListEnabled, name) and Color3.fromRGB(0, 255, 0) or color.Dark(uipallet.Text, 0.16)
+	username.TextSize = 10
+	username.TextTruncate = Enum.TextTruncate.AtEnd
+	username.TextXAlignment = Enum.TextXAlignment.Left
+	username.Parent = card
 	task.spawn(function()
 		local success, image = pcall(playersService.GetUserThumbnailAsync, playersService, userId, Enum.ThumbnailType.HeadShot, Enum.ThumbnailSize.Size150x150)
 		if success and avatar.Parent then
 			avatar.Image = image
+		end
+		if not displayName then
+			local infoSuccess, infos = pcall(function()
+				return playersService:GetUserInfosByUserIdsAsync({userId})
+			end)
+			if infoSuccess and infos[1] and alias.Parent then
+				alias.Text = infos[1].DisplayName or name
+			end
 		end
 	end)
 	table.insert(entries, {Name = name, Object = card})
@@ -152,7 +160,7 @@ function component:Refresh()
 	for _, player in playersService:GetPlayers() do
 		if player ~= playersService.LocalPlayer and player.Name:lower():find(query, 1, true) then
 			listed[player.Name] = true
-			addPlayerCard(player.Name, player.UserId)
+			addPlayerCard(player.Name, player.UserId, player.DisplayName)
 		end
 	end
 	for _, name in friends.List do
