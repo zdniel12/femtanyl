@@ -1548,7 +1548,8 @@ function vape:LoadGUI()
 		ArrayListRoot.Name = 'ArrayListRoot'
 		ArrayListRoot.Size = UDim2.fromScale(1, 1)
 		ArrayListRoot.Visible = TextGUI.Button.Enabled
-		ArrayListRoot.Parent = scaledgui
+		ArrayListRoot.ZIndex = 10
+		ArrayListRoot.Parent = gui
 		Scale = Instance.new('UIScale')
 		Scale.Parent = ArrayListRoot
 		local Logo = Instance.new('ImageLabel')
@@ -1560,6 +1561,7 @@ function vape:LoadGUI()
 		Logo.Position = UDim2.new(1, -142, 0, 3)
 		Logo.Size = UDim2.fromOffset(81, 24)
 		Logo.Visible = false
+		Logo.ZIndex = 12
 		Logo.Parent = ArrayListRoot
 		local LogoV4 = Instance.new('ImageLabel')
 		LogoV4.BackgroundColor3 = Color3.new()
@@ -1569,6 +1571,7 @@ function vape:LoadGUI()
 		LogoV4.Name = 'Logo2'
 		LogoV4.Position = UDim2.new(1, -1, 0, 0)
 		LogoV4.Size = UDim2.fromOffset(35, 24)
+		LogoV4.ZIndex = 12
 		LogoV4.Parent = Logo
 		local LogoShadow = Logo:Clone()
 		LogoShadow.ImageColor3 = Color3.new()
@@ -1595,6 +1598,7 @@ function vape:LoadGUI()
 		LabelCustom.TextSize = 25
 		LabelCustom.Visible = false
 		LabelCustom.RichText = true
+		LabelCustom.ZIndex = 12
 		local LabelCustomShadow = LabelCustom:Clone()
 		LabelCustomShadow.TextColor3 = Color3.new()
 		LabelCustomShadow.TextTransparency = 0.65
@@ -1605,6 +1609,7 @@ function vape:LoadGUI()
 		LabelHolder.Size = UDim2.fromScale(1, 1)
 		LabelHolder.Position = UDim2.fromOffset(5, 37)
 		LabelHolder.BackgroundTransparency = 1
+		LabelHolder.ZIndex = 10
 		LabelHolder.Parent = ArrayListRoot
 		local ListLayout = Instance.new('UIListLayout')
 		ListLayout.HorizontalAlignment = Enum.HorizontalAlignment.Right
@@ -1687,6 +1692,7 @@ function vape:LoadGUI()
 						holder.ClipsDescendants = true
 						holder.Name = name
 						holder.Size = UDim2.fromOffset()
+						holder.ZIndex = 10
 						holder.Parent = LabelHolder
 		
 						if Background.Enabled then
@@ -1694,6 +1700,7 @@ function vape:LoadGUI()
 							bkg.BackgroundColor3 = color.Dark(uipallet.Main, 0.15)
 							bkg.BackgroundTransparency = BackgroundTransparency.Value
 							bkg.BorderSizePixel = 0
+							bkg.ZIndex = 10
 							bkg.Size = UDim2.new(1, 0, 1, 0)
 							bkg.Parent = holder
 							local corner = Instance.new('UICorner')
@@ -1702,15 +1709,18 @@ function vape:LoadGUI()
 							line.BackgroundColor3 = Color3.new()
 							line.BackgroundTransparency = 0.928 + (0.072 * math.clamp((BackgroundTransparency.Value - 0.5) / 0.5, 0, 1))
 							line.BorderSizePixel = 0
+							line.ZIndex = 10
 							line.Position = UDim2.new(0, 0, 1, -1)
 							line.Size = UDim2.new(1, 0, 0, 1)
 							line.Parent = bkg
 							local line2 = line:Clone()
 							line2.Position = UDim2.new()
 							line2.Name = 'Line'
+							line2.ZIndex = 10
 							line2.Parent = bkg
 							colorline = Instance.new('Frame')
 							colorline.BorderSizePixel = 0
+							colorline.ZIndex = 11
 							colorline.Position = isRight and UDim2.new(1, -4, 0, 0) or UDim2.new()
 							colorline.Size = UDim2.new(0, 4, 1, 0)
 							colorline.Parent = bkg
@@ -1723,6 +1733,7 @@ function vape:LoadGUI()
 						label.AutoLocalize = false
 						label.BackgroundTransparency = 1
 						label.BorderSizePixel = 0
+						label.ZIndex = 12
 						label.FontFace = FontOption.Value
 						label.Position = UDim2.fromOffset(isRight and 5 or 9, 2)
 						local configText = ''
