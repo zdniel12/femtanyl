@@ -184,6 +184,10 @@ function component:Toggle()
 		table.clear(self.Connections)
 	end
 
+	if vape.UpdateTextGUI then
+		vape:UpdateTextGUI()
+	end
+
 	task.spawn(props.Function, self.Enabled)
 end
 

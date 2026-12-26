@@ -367,16 +367,20 @@ function vape:UpdateTextGUI(afterload)
 		end
 		table.clear(Labels)
 
-		for name, module in vape.Modules do
-			if HideModules.Enabled and table.find(HideModulesList.ListEnabled, name) then
-				continue
-			end
+		for _, moduleSet in {vape.Modules, vape.Legit.Modules} do
+			for name, module in moduleSet do
+				if HideModules.Enabled and table.find(HideModulesList.ListEnabled, name) then
+					continue
+				end
 
-			if HideRender.Enabled and module.Category == 'Render' then
-				continue
-			end
+				if HideRender.Enabled and module.Category == 'Render' then
+					continue
+				end
 
-			if module.Enabled or table.find(Previous, name) then
+				if not module.Enabled and not table.find(Previous, name) then
+					continue
+				end
+
 				local bkg, colorline
 				local holder = Instance.new('Frame')
 				holder.BackgroundTransparency = 1
