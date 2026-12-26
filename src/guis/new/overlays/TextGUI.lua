@@ -14,6 +14,8 @@ local BackgroundTint
 local HideModules
 local HideModulesList
 local HideRender
+local Lowercase
+local ShowModuleConfigs
 local CustomText
 local CustomTextBox
 local CustomTextFont
@@ -168,6 +170,20 @@ HideModulesList = TextGUI:CreateTextList({
 })
 HideRender = TextGUI:CreateToggle({
 	Name = 'Hide render',
+	Function = function()
+		vape:UpdateTextGUI()
+	end
+})
+Lowercase = TextGUI:CreateToggle({
+	Name = 'Lowercase',
+	Tooltip = 'Displays ArrayList text using lowercase letters.',
+	Function = function()
+		vape:UpdateTextGUI()
+	end
+})
+ShowModuleConfigs = TextGUI:CreateToggle({
+	Name = 'Show module configs',
+	Tooltip = 'Shows dropdown selections beside enabled module names.',
 	Function = function()
 		vape:UpdateTextGUI()
 	end
@@ -405,7 +421,22 @@ function vape:UpdateTextGUI(afterload)
 				label.BorderSizePixel = 0
 				label.FontFace = FontOption.Value
 				label.Position = UDim2.fromOffset(isRight and 5 or 9, 2)
-				label.Text = name..(module.ExtraText and " <font color='#A8A8A8'>"..module.ExtraText()..'</font>' or '')
+				local configText = ''
+				if ShowModuleConfigs.Enabled then
+					local selections = {}
+					for _, option in module.Options do
+						if option.Type == 'Dropdown' and option.Value and option.Value ~= 'None' then
+							table.insert(selections, tostring(option.Value))
+						end
+					end
+					if #selections > 0 then
+						configText = ' ('..table.concat(selections, ', ')..')'
+					end
+				end
+				label.Text = name..configText..(module.ExtraText and " <font color='#A8A8A8'>"..module.ExtraText()..'</font>' or '')
+				if Lowercase.Enabled then
+					label.Text = string.lower(label.Text)
+				end
 				label.TextSize = 18
 				label.RichText = true
 

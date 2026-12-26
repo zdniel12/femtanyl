@@ -8798,12 +8798,16 @@ end)
 run(function()
 	local Piercing
 	local modified = {}
+	local tracked = {}
+	local characterConnections = {}
 	
 	local function isFriendEntity(entity)
 		return entity.Player and table.find(vape.Categories.Friends.ListEnabled, entity.Player.Name) ~= nil
 	end
 	
 	local function apply(item)
+		if not item.Parent then return end
+	
 		if item:IsA('BasePart') then
 			if not modified[item] then
 				modified[item] = {
@@ -8855,35 +8859,69 @@ run(function()
 		table.clear(modified)
 	end
 	
+	local function refresh()
+		local active = {}
+		local activeCharacters = {}
+		for _, entity in entitylib.List do
+			if isFriendEntity(entity) and entity.Character then
+				activeCharacters[entity.Character] = entity
+				for _, item in entity.Character:GetDescendants() do
+					active[item] = true
+					apply(item)
+				end
+			end
+		end
+		for character, entity in activeCharacters do
+			if not characterConnections[character] then
+				characterConnections[character] = character.DescendantAdded:Connect(function(item)
+					if Piercing and Piercing.Enabled and isFriendEntity(entity) then
+						apply(item)
+					end
+				end)
+			end
+		end
+		for character, connection in characterConnections do
+			if not activeCharacters[character] then
+				connection:Disconnect()
+				characterConnections[character] = nil
+			end
+		end
+		for item, data in modified do
+			if not active[item] then
+				restore(item, data)
+				modified[item] = nil
+			end
+		end
+	end
+	
+	local function disconnectTracking()
+		for _, connection in tracked do
+			connection:Disconnect()
+		end
+		table.clear(tracked)
+		for character, connection in characterConnections do
+			connection:Disconnect()
+			characterConnections[character] = nil
+		end
+	end
+	
 	Piercing = vape.Categories.World:CreateModule({
 		Name = 'Piercing',
 		Function = function(callback)
 			vape.Categories.Friends.Update:Fire()
 			if callback then
-				repeat
-					local active = {}
-					for _, entity in entitylib.List do
-						if isFriendEntity(entity) and entity.Character then
-							for _, item in entity.Character:GetDescendants() do
-								apply(item)
-								active[item] = true
-							end
-						end
-					end
-					for item, data in modified do
-						if not active[item] then
-							restore(item, data)
-							modified[item] = nil
-						end
-					end
-					task.wait()
-				until not Piercing.Enabled
+				refresh()
+				tracked[#tracked + 1] = entitylib.Events.EntityAdded:Connect(refresh)
+				tracked[#tracked + 1] = entitylib.Events.EntityRemoved:Connect(refresh)
+				tracked[#tracked + 1] = vape.Categories.Friends.Update.Event:Connect(refresh)
 			else
+				disconnectTracking()
 				restoreAll()
 			end
 		end,
 		Tooltip = 'Hides friends locally and disables their local collision and raycast queries.'
 	})
+	
 end)
 
 run(function()

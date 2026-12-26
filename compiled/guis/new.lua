@@ -174,9 +174,9 @@ do
 		['InhalerV4/assets/new/theme.png'] = 'rbxassetid://111525258317113',
 		['InhalerV4/assets/new/utility.png'] = 'rbxassetid://108303206513893',
 		['InhalerV4/assets/new/vape.png'] = 'rbxassetid://92153855792786',
-		['InhalerV4/assets/new/vapelogo.png'] = 'rbxassetid://126205920310261',
+		['InhalerV4/assets/new/vapelogo.png'] = 'rbxassetid://9935113805941',
 		['InhalerV4/assets/new/vapelogomini.png'] = 'rbxassetid://109041903452149',
-		['InhalerV4/assets/new/v4.png'] = 'rbxassetid://102549752760489',
+		['InhalerV4/assets/new/v4.png'] = 'rbxassetid://97103826770546',
 		['InhalerV4/assets/new/v4mini.png'] = 'rbxassetid://115213099001611',
 		['InhalerV4/assets/new/world.png'] = 'rbxassetid://118917453153459'
 	}
@@ -185,6 +185,7 @@ do
 		return vapeAssets[path] or ''
 	end
 end
+
 
 local tween = setmetatable({}, {
 	__index = function()
@@ -1314,6 +1315,8 @@ function vape:LoadGUI()
 		local HideModules
 		local HideModulesList
 		local HideRender
+		local Lowercase
+		local ShowModuleConfigs
 		local CustomText
 		local CustomTextBox
 		local CustomTextFont
@@ -1468,6 +1471,20 @@ function vape:LoadGUI()
 		})
 		HideRender = TextGUI:CreateToggle({
 			Name = 'Hide render',
+			Function = function()
+				vape:UpdateTextGUI()
+			end
+		})
+		Lowercase = TextGUI:CreateToggle({
+			Name = 'Lowercase',
+			Tooltip = 'Displays ArrayList text using lowercase letters.',
+			Function = function()
+				vape:UpdateTextGUI()
+			end
+		})
+		ShowModuleConfigs = TextGUI:CreateToggle({
+			Name = 'Show module configs',
+			Tooltip = 'Shows dropdown selections beside enabled module names.',
 			Function = function()
 				vape:UpdateTextGUI()
 			end
@@ -1705,7 +1722,22 @@ function vape:LoadGUI()
 						label.BorderSizePixel = 0
 						label.FontFace = FontOption.Value
 						label.Position = UDim2.fromOffset(isRight and 5 or 9, 2)
-						label.Text = name..(module.ExtraText and " <font color='#A8A8A8'>"..module.ExtraText()..'</font>' or '')
+						local configText = ''
+						if ShowModuleConfigs.Enabled then
+							local selections = {}
+							for _, option in module.Options do
+								if option.Type == 'Dropdown' and option.Value and option.Value ~= 'None' then
+									table.insert(selections, tostring(option.Value))
+								end
+							end
+							if #selections > 0 then
+								configText = ' ('..table.concat(selections, ', ')..')'
+							end
+						end
+						label.Text = name..configText..(module.ExtraText and " <font color='#A8A8A8'>"..module.ExtraText()..'</font>' or '')
+						if Lowercase.Enabled then
+							label.Text = string.lower(label.Text)
+						end
 						label.TextSize = 18
 						label.RichText = true
 		
@@ -1821,6 +1853,7 @@ function vape:LoadGUI()
 				end
 			end
 		end
+		
 	end)
 	
 	run(function()
