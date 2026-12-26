@@ -181,50 +181,7 @@ do
 		['InhalerV4/assets/new/world.png'] = 'rbxassetid://118917453153459'
 	}
 
-	local function createDownloader(text)
-		if vape.Loaded ~= true then
-			local downloader = vape.Downloader
-			if not downloader then
-				downloader = Instance.new('TextLabel')
-				downloader.BackgroundTransparency = 1
-				downloader.FontFace = uipallet.Font
-				downloader.Size = UDim2.new(1, 0, 0, 40)
-				downloader.TextColor3 = Color3.new(1, 1, 1)
-				downloader.TextSize = 20
-				downloader.TextStrokeTransparency = 0
-				downloader.Parent = vape.gui
-				vape.Downloader = downloader
-			end
-
-			downloader.Text = 'Downloading '..text
-		end
-	end
-
-	local function downloadFile(path, callback)
-		if not isfile(path) then
-			createDownloader(path)
-
-			local success, data = pcall(function()
-				return game:HttpGet('https://raw.githubusercontent.com/zdniel12/femtanyl/'..readfile('InhalerV4/profiles/commit.txt')..'/compiled/'..select(1, path:gsub('InhalerV4/', '')), true)
-			end)
-
-			if not success or data == '404: Not Found' then
-				error(data)
-			end
-
-			if path:find('.lua') then
-				data = '--This watermark is used to delete the file if its cached, remove it to make the file persist after inhaler updates.\n'..data
-			end
-
-			writefile(path, data)
-		end
-
-		return (callback or readfile)(path)
-	end
-
-	getvapeasset = not inputService.TouchEnabled and getcustomasset and function(path)
-		return downloadFile(path, getcustomasset)
-	end or function(path)
+	getvapeasset = function(path)
 		return vapeAssets[path] or ''
 	end
 end
