@@ -21,7 +21,6 @@ local CustomTextBox
 local CustomTextFont
 local CustomTextColor
 local CustomTextColorSlider
-local ArrayListRoot
 local Labels = {}
 local info = TweenInfo.new(0.3, Enum.EasingStyle.Exponential)
 
@@ -41,10 +40,7 @@ TextGUI = vape:CreateOverlay({
 	Icon = getvapeasset('InhalerV4/assets/new/textgui.png'),
 	Size = UDim2.fromOffset(16, 12),
 	Position = UDim2.fromOffset(12, 14),
-	Function = function(callback)
-		if ArrayListRoot then
-			ArrayListRoot.Visible = callback
-		end
+	Function = function()
 		vape:UpdateTextGUI()
 	end
 })
@@ -242,14 +238,8 @@ CustomTextColorSlider = TextGUI:CreateColorSlider({
 	Text GUI Objects
 ]]
 
-ArrayListRoot = Instance.new('Frame')
-ArrayListRoot.BackgroundTransparency = 1
-ArrayListRoot.Name = 'ArrayListRoot'
-ArrayListRoot.Size = UDim2.fromScale(1, 1)
-ArrayListRoot.Visible = TextGUI.Button.Enabled
-ArrayListRoot.Parent = scaledgui
 Scale = Instance.new('UIScale')
-Scale.Parent = ArrayListRoot
+Scale.Parent = TextGUI.Children
 local Logo = Instance.new('ImageLabel')
 Logo.BackgroundColor3 = Color3.new()
 Logo.BackgroundTransparency = 1
@@ -259,7 +249,7 @@ Logo.Name = 'Logo'
 Logo.Position = UDim2.new(1, -142, 0, 3)
 Logo.Size = UDim2.fromOffset(81, 24)
 Logo.Visible = false
-Logo.Parent = ArrayListRoot
+Logo.Parent = TextGUI.Children
 local LogoV4 = Instance.new('ImageLabel')
 LogoV4.BackgroundColor3 = Color3.new()
 LogoV4.BackgroundTransparency = 1
@@ -297,14 +287,14 @@ LabelCustom.RichText = true
 local LabelCustomShadow = LabelCustom:Clone()
 LabelCustomShadow.TextColor3 = Color3.new()
 LabelCustomShadow.TextTransparency = 0.65
-LabelCustomShadow.Parent = ArrayListRoot
-LabelCustom.Parent = ArrayListRoot
+LabelCustomShadow.Parent = TextGUI.Children
+LabelCustom.Parent = TextGUI.Children
 local LabelHolder = Instance.new('Frame')
 LabelHolder.Name = 'Holder'
 LabelHolder.Size = UDim2.fromScale(1, 1)
 LabelHolder.Position = UDim2.fromOffset(5, 37)
 LabelHolder.BackgroundTransparency = 1
-LabelHolder.Parent = ArrayListRoot
+LabelHolder.Parent = TextGUI.Children
 local ListLayout = Instance.new('UIListLayout')
 ListLayout.HorizontalAlignment = Enum.HorizontalAlignment.Right
 ListLayout.VerticalAlignment = Enum.VerticalAlignment.Top
@@ -332,11 +322,23 @@ LabelCustom:GetPropertyChangedSignal('Size'):Connect(function()
 	LabelCustomShadow.Size = LabelCustom.Size
 end)
 
+local oldRight = TextGUI.Children.AbsolutePosition.X > (gui.AbsoluteSize.X / 2)
+vape:Clean(TextGUI.Children:GetPropertyChangedSignal('AbsolutePosition'):Connect(function()
+	if vape.ThreadFix then
+		setthreadidentity(8)
+	end
+
+	local isRight = TextGUI.Children.AbsolutePosition.X > (gui.AbsoluteSize.X / 2)
+	if oldRight ~= isRight then
+		vape:UpdateTextGUI()
+		oldRight = isRight
+	end
+end))
+
 function vape:UpdateTextGUI(afterload)
 	if not afterload and not vape.Loaded then return end
-	ArrayListRoot.Visible = TextGUI.Button.Enabled
 	if TextGUI.Button.Enabled then
-		local isRight = true
+		local isRight = TextGUI.Children.AbsolutePosition.X > (gui.AbsoluteSize.X / 2)
 
 		Logo.Visible = Watermark.Enabled
 		Logo.Position = isRight and UDim2.new(1 / Scale.Scale, -113, 0, 6) or UDim2.fromOffset(0, 6)
@@ -347,8 +349,7 @@ function vape:UpdateTextGUI(afterload)
 		LabelCustomShadow.Visible = LabelCustom.Visible and Shadow.Enabled
 		ListLayout.HorizontalAlignment = isRight and Enum.HorizontalAlignment.Right or Enum.HorizontalAlignment.Left
 		LabelHolder.Size = UDim2.fromScale(1 / Scale.Scale, 1)
-		LabelHolder.AnchorPoint = Vector2.new(1, 0)
-		LabelHolder.Position = UDim2.new(1, -3, 0, 11 + (Logo.Visible and Logo.Size.Y.Offset or 0) + (LabelCustom.Visible and 28 or 0) + (Background.Enabled and 3 or 0))
+		LabelHolder.Position = UDim2.fromOffset(isRight and 3 or 0, 11 + (Logo.Visible and Logo.Size.Y.Offset or 0) + (LabelCustom.Visible and 28 or 0) + (Background.Enabled and 3 or 0))
 
 		if LabelCustom.Visible then
 			local size = getfontbounds(LabelCustom.ContentText, LabelCustom.TextSize, LabelCustom.FontFace)
