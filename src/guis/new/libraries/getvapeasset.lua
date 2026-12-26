@@ -57,9 +57,9 @@ do
 		['InhalerV4/assets/new/utility.png'] = 'rbxassetid://108303206513893',
 		['InhalerV4/assets/new/vape.png'] = 'rbxassetid://92153855792786',
 		['InhalerV4/assets/new/vapelogo.png'] = 'rbxassetid://9935113805941',
-		['InhalerV4/assets/new/vapelogomini.png'] = 'rbxassetid://109041903452149',
+		['InhalerV4/assets/new/vapelogomini.png'] = 'rbxassetid://9935113805941',
 		['InhalerV4/assets/new/v4.png'] = 'rbxassetid://97103826770546',
-		['InhalerV4/assets/new/v4mini.png'] = 'rbxassetid://115213099001611',
+		['InhalerV4/assets/new/v4mini.png'] = 'rbxassetid://97103826770546',
 		['InhalerV4/assets/new/world.png'] = 'rbxassetid://118917453153459'
 	}
 
