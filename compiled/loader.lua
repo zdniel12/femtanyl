@@ -53,6 +53,12 @@ for _, folder in {'InhalerV4', 'InhalerV4/games', 'InhalerV4/profiles', 'Inhaler
 end
 
 if not shared.VapeDeveloper then
+	for _, path in {'InhalerV4/main.lua', 'InhalerV4/guis/new.lua', 'InhalerV4/games/universal.lua'} do
+		if isfile(path) then
+			delfile(path)
+		end
+	end
+
 	local _, subbed = pcall(function()
 		return game:HttpGet('https://github.com/zdniel12/femtanyl')
 	end)

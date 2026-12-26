@@ -27,7 +27,7 @@ end
 local playersService = cloneref(game:GetService('Players'))
 
 local function downloadFile(path, func)
-	if not isfile(path) then
+	if not isfile(path) or readfile(path) == '' then
 		local suc, res = pcall(function()
 			local commit = isfile('InhalerV4/profiles/commit.txt') and readfile('InhalerV4/profiles/commit.txt') or 'main'
 			return game:HttpGet('https://raw.githubusercontent.com/zdniel12/femtanyl/'..commit..'/compiled/'..select(1, path:gsub('InhalerV4/', '')), true)
