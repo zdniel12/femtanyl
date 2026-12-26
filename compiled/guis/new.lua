@@ -3916,7 +3916,7 @@ components = {
 		ring3.Image = getvapeasset('InhalerV4/assets/new/rainbow_3.png')
 		ring3.Parent = rainbow
 		local ring4 = Instance.fromExisting(ring1)
-		ring4.Image = getvapeasset('InhalerV4/assets/new/rainbow_4.png')
+		ring4.Image = 'rbxassetid://133424174227092'
 		ring4.Parent = rainbow
 		props.Function = props.Function or function() end
 		
