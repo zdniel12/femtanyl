@@ -74,9 +74,6 @@ function component:Toggle()
 
 		button.BackgroundColor3 = color.Light(uipallet.Main, 0.02)
 		targetWindow.Visible = self.Enabled
-		if self.OverrideWindow then
-			clickgui.Visible = not self.Enabled
-		end
 	else
 		props.Function()
 	end

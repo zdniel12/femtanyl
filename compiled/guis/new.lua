@@ -4511,6 +4511,34 @@ components = {
 		
 		local entries = {}
 		local searchedUser
+		local aliases = {}
+		local pendingAliases = {}
+		
+		local function fetchAlias(name, userId, query)
+			if aliases[name] or pendingAliases[name] then return end
+			pendingAliases[name] = true
+			task.spawn(function()
+				local resolvedId = userId
+				if not resolvedId then
+					local success, result = pcall(playersService.GetUserIdFromNameAsync, playersService, name)
+					if success then
+						resolvedId = result
+					end
+				end
+				if resolvedId then
+					local success, infos = pcall(function()
+						return playersService:GetUserInfosByUserIdsAsync({resolvedId})
+					end)
+					if success and infos[1] then
+						aliases[name] = infos[1].DisplayName or name
+					end
+				end
+				pendingAliases[name] = nil
+				if window.Visible and box.Text:lower() == query then
+					component:Refresh()
+				end
+			end)
+		end
 		
 		local function setFriend(name)
 			local index = table.find(friends.ListEnabled, name)
@@ -4526,6 +4554,9 @@ components = {
 		end
 		
 		local function addPlayerCard(name, userId, displayName)
+			if displayName then
+				aliases[name] = displayName
+			end
 			local card = Instance.new('TextButton')
 			card.AutoButtonColor = false
 			card.BackgroundColor3 = color.Light(uipallet.Main, 0.02)
@@ -4566,11 +4597,9 @@ components = {
 					avatar.Image = image
 				end
 				if not displayName then
-					local infoSuccess, infos = pcall(function()
-						return playersService:GetUserInfosByUserIdsAsync({userId})
-					end)
-					if infoSuccess and infos[1] and alias.Parent then
-						alias.Text = infos[1].DisplayName or name
+					fetchAlias(name, userId, box.Text:lower())
+					if aliases[name] and alias.Parent then
+						alias.Text = aliases[name]
 					end
 				end
 			end)
@@ -4589,21 +4618,31 @@ components = {
 			local query = box.Text:lower()
 			local listed = {}
 			for _, player in playersService:GetPlayers() do
-				if player ~= playersService.LocalPlayer and player.Name:lower():find(query, 1, true) then
+				local alias = player.DisplayName or player.Name
+				if player ~= playersService.LocalPlayer and alias:lower():find(query, 1, true) then
 					listed[player.Name] = true
-					addPlayerCard(player.Name, player.UserId, player.DisplayName)
+					addPlayerCard(player.Name, player.UserId, alias)
 				end
 			end
 			for _, name in friends.List do
-				if not listed[name] and name:lower():find(query, 1, true) then
-					local success, userId = pcall(playersService.GetUserIdFromNameAsync, playersService, name)
-					if success then
-						addPlayerCard(name, userId)
+				if not listed[name] then
+					local alias = aliases[name]
+					if alias and alias:lower():find(query, 1, true) then
+						local success, userId = pcall(playersService.GetUserIdFromNameAsync, playersService, name)
+						if success then
+							listed[name] = true
+							addPlayerCard(name, userId, alias)
+						end
+					elseif not alias then
+						fetchAlias(name, nil, query)
 					end
 				end
 			end
-			if searchedUser and not listed[searchedUser.Name] and searchedUser.Name:lower():find(query, 1, true) then
-				addPlayerCard(searchedUser.Name, searchedUser.UserId)
+			if searchedUser and not listed[searchedUser.Name] then
+				local alias = searchedUser.DisplayName or aliases[searchedUser.Name]
+				if alias and alias:lower():find(query, 1, true) then
+					addPlayerCard(searchedUser.Name, searchedUser.UserId, alias)
+				end
 			end
 		end
 		
@@ -4618,7 +4657,15 @@ components = {
 			task.spawn(function()
 				local success, userId = pcall(playersService.GetUserIdFromNameAsync, playersService, name)
 				if success then
-					searchedUser = {Name = name, UserId = userId}
+					local alias
+					local infoSuccess, infos = pcall(function()
+						return playersService:GetUserInfosByUserIdsAsync({userId})
+					end)
+					if infoSuccess and infos[1] then
+						alias = infos[1].DisplayName or name
+						aliases[name] = alias
+					end
+					searchedUser = {Name = name, UserId = userId, DisplayName = alias or name}
 					component:Refresh()
 				end
 			end)
@@ -4665,12 +4712,6 @@ components = {
 		
 		vape:Clean(playersService.PlayerRemoving:Connect(function()
 			component:Refresh()
-		end))
-		
-		vape:Clean(clickgui:GetPropertyChangedSignal('Visible'):Connect(function()
-			if clickgui.Visible and window.Visible then
-				window.Visible = false
-			end
 		end))
 		
 		vape:Clean(window:GetPropertyChangedSignal('Visible'):Connect(function()
@@ -4953,9 +4994,6 @@ components = {
 		
 				button.BackgroundColor3 = color.Light(uipallet.Main, 0.02)
 				targetWindow.Visible = self.Enabled
-				if self.OverrideWindow then
-					clickgui.Visible = not self.Enabled
-				end
 			else
 				props.Function()
 			end

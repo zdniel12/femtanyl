@@ -1,7 +1,10 @@
 repeat task.wait() until game:IsLoaded()
 if shared.vape then
-	if shared.vape.Loaded == false then return end
-	shared.vape:Uninject()
+	if shared.vape.Loaded == false and type(shared.vape.Load) == 'function' then return end
+	if type(shared.vape.Uninject) == 'function' then
+		shared.vape:Uninject()
+	end
+	shared.vape = nil
 end
 
 local vape
@@ -20,6 +23,9 @@ local isfile = isfile or function(file)
 		return readfile(file)
 	end)
 	return suc and res ~= nil and res ~= ''
+end
+local delfile = delfile or function(file)
+	writefile(file, '')
 end
 local cloneref = cloneref or function(obj)
 	return obj
@@ -110,7 +116,14 @@ local gui = 'new'--readfile('InhalerV4/profiles/gui.txt')
 if not isfolder('InhalerV4/assets/'..gui) then
 	makefolder('InhalerV4/assets/'..gui)
 end
-vape = loadstring(downloadFile('InhalerV4/guis/'..gui..'.lua'), 'gui')()
+local guiPath = 'InhalerV4/guis/'..gui..'.lua'
+if isfile(guiPath) then
+	pcall(delfile, guiPath)
+end
+vape = loadstring(downloadFile(guiPath), 'gui')()
+if type(vape) ~= 'table' or type(vape.Load) ~= 'function' then
+	error('The downloaded GUI is incompatible with main.lua. Clear InhalerV4/guis/new.lua and retry.')
+end
 shared.vape = vape
 
 if not shared.VapeIndependent then
