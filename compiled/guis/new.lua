@@ -4520,9 +4520,10 @@ components = {
 		local searchedUser
 		local aliases = {}
 		local pendingAliases = {}
+		local lookedUpAliases = {}
 		
 		local function fetchAlias(name, userId, query)
-			if aliases[name] or pendingAliases[name] then return end
+			if aliases[name] or pendingAliases[name] or lookedUpAliases[name] then return end
 			pendingAliases[name] = true
 			task.spawn(function()
 				local resolvedId = userId
@@ -4540,6 +4541,8 @@ components = {
 						aliases[name] = infos[1].DisplayName or name
 					end
 				end
+				aliases[name] = aliases[name] or name
+				lookedUpAliases[name] = true
 				pendingAliases[name] = nil
 				if window.Visible and box.Text:lower() == query then
 					component:Refresh()
