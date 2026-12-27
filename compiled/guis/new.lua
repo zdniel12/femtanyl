@@ -1560,9 +1560,25 @@ function vape:LoadGUI()
 		ArrayListRoot = Instance.new('Frame')
 		ArrayListRoot.BackgroundTransparency = 1
 		ArrayListRoot.Name = 'ArrayListRoot'
-		ArrayListRoot.Size = UDim2.fromScale(1, 1)
+		ArrayListRoot.Size = UDim2.fromOffset(220, 400)
 		ArrayListRoot.Visible = TextGUI.Button.Enabled
-		ArrayListRoot.Parent = TextGUI.Children
+		ArrayListRoot.Parent = scaledgui
+		local function updateArrayListPosition()
+			local overlayPosition = TextGUI.Object.AbsolutePosition
+			local overlaySize = TextGUI.Object.AbsoluteSize
+			local scaleFactor = scale.Scale
+			local width = math.max(overlaySize.X / scaleFactor, 1)
+			local screenWidth = gui.AbsoluteSize.X / scaleFactor
+			local screenHeight = gui.AbsoluteSize.Y / scaleFactor
+			local isRight = overlayPosition.X + (overlaySize.X / 2) > (gui.AbsoluteSize.X / 2)
+			local x = isRight and ((overlayPosition.X - overlaySize.X) / scaleFactor) or ((overlayPosition.X + overlaySize.X) / scaleFactor)
+			local y = TextGUI.Children.AbsolutePosition.Y / scaleFactor
+			x = math.clamp(x, 0, math.max(screenWidth - width, 0))
+			y = math.clamp(y, 0, math.max(screenHeight - 100, 0))
+			ArrayListRoot.Size = UDim2.fromOffset(width, math.max(screenHeight - y, 100))
+			ArrayListRoot.Position = UDim2.fromOffset(x, y)
+			return isRight
+		end
 		Scale = Instance.new('UIScale')
 		Scale.Parent = ArrayListRoot
 		local Logo = Instance.new('ImageLabel')
@@ -1661,24 +1677,28 @@ function vape:LoadGUI()
 			LabelCustomShadow.Size = LabelCustom.Size
 		end)
 		
-		local oldRight = TextGUI.Children.AbsolutePosition.X > (gui.AbsoluteSize.X / 2)
-		vape:Clean(TextGUI.Children:GetPropertyChangedSignal('AbsolutePosition'):Connect(function()
+		local oldRight = updateArrayListPosition()
+		local function updateOverlayPosition()
 			if vape.ThreadFix then
 				setthreadidentity(8)
 			end
 		
-			local isRight = TextGUI.Children.AbsolutePosition.X > (gui.AbsoluteSize.X / 2)
+			local isRight = updateArrayListPosition()
 			if oldRight ~= isRight then
 				vape:UpdateTextGUI()
 				oldRight = isRight
 			end
-		end))
+		end
+		vape:Clean(TextGUI.Children:GetPropertyChangedSignal('AbsolutePosition'):Connect(updateOverlayPosition))
+		vape:Clean(TextGUI.Object:GetPropertyChangedSignal('AbsoluteSize'):Connect(updateOverlayPosition))
+		vape:Clean(gui:GetPropertyChangedSignal('AbsoluteSize'):Connect(updateOverlayPosition))
+		vape:Clean(scale:GetPropertyChangedSignal('Scale'):Connect(updateOverlayPosition))
 		
 		function vape:UpdateTextGUI(afterload)
 			if not afterload and not vape.Loaded then return end
 			ArrayListRoot.Visible = TextGUI.Button.Enabled
 			if TextGUI.Button.Enabled then
-				local isRight = TextGUI.Children.AbsolutePosition.X > (gui.AbsoluteSize.X / 2)
+				local isRight = updateArrayListPosition()
 		
 				Logo.Visible = Watermark.Enabled
 				Logo.Position = isRight and UDim2.new(1 / Scale.Scale, -113, 0, 6) or UDim2.fromOffset(0, 6)

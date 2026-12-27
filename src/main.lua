@@ -46,15 +46,31 @@ end
 local function finishLoading()
 	vape.Init = nil
 	vape:Load()
+	local function saveBeforeExit()
+		if vape and vape.Loaded then
+			pcall(function()
+				vape:Save()
+			end)
+		end
+	end
+	pcall(function()
+		game:BindToClose(saveBeforeExit)
+	end)
+	vape:Clean(playersService.PlayerRemoving:Connect(function(player)
+		if player == playersService.LocalPlayer then
+			saveBeforeExit()
+		end
+	end))
 	task.spawn(function()
 		repeat
-			vape:Save()
-			task.wait(10)
+			saveBeforeExit()
+			task.wait(2)
 		until not vape.Loaded
 	end)
 
 	local teleportedServers
 	vape:Clean(playersService.LocalPlayer.OnTeleport:Connect(function()
+		saveBeforeExit()
 		if (not teleportedServers) and (not shared.VapeIndependent) then
 			teleportedServers = true
 			local teleportScript = [[
@@ -74,7 +90,6 @@ local function finishLoading()
 				teleportScript = 'shared.VapeCustomProfile = "'..shared.VapeCustomProfile..'"\n'..teleportScript
 			end
 
-			vape:Save()
 			queue_on_teleport(teleportScript)
 		end
 	end))
