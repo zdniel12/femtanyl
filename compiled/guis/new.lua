@@ -1649,6 +1649,7 @@ function vape:LoadGUI()
 		LabelHolder.Size = UDim2.fromScale(1, 1)
 		LabelHolder.Position = UDim2.fromOffset(5, 37)
 		LabelHolder.BackgroundTransparency = 1
+		LabelHolder.ZIndex = 8
 		LabelHolder.Parent = ArrayListRoot
 		local ListLayout = Instance.new('UIListLayout')
 		ListLayout.HorizontalAlignment = Enum.HorizontalAlignment.Right
@@ -1748,6 +1749,7 @@ function vape:LoadGUI()
 						holder.ClipsDescendants = true
 						holder.Name = name
 						holder.Size = UDim2.fromOffset()
+						holder.ZIndex = 8
 						holder.Parent = LabelHolder
 		
 						if Background.Enabled then
@@ -1755,6 +1757,7 @@ function vape:LoadGUI()
 							bkg.BackgroundColor3 = color.Dark(uipallet.Main, 0.15)
 							bkg.BackgroundTransparency = BackgroundTransparency.Value
 							bkg.BorderSizePixel = 0
+							bkg.ZIndex = 8
 							bkg.Size = UDim2.new(1, 0, 1, 0)
 							bkg.Parent = holder
 							local corner = Instance.new('UICorner')
@@ -1763,15 +1766,18 @@ function vape:LoadGUI()
 							line.BackgroundColor3 = Color3.new()
 							line.BackgroundTransparency = 0.928 + (0.072 * math.clamp((BackgroundTransparency.Value - 0.5) / 0.5, 0, 1))
 							line.BorderSizePixel = 0
+							line.ZIndex = 8
 							line.Position = UDim2.new(0, 0, 1, -1)
 							line.Size = UDim2.new(1, 0, 0, 1)
 							line.Parent = bkg
 							local line2 = line:Clone()
 							line2.Position = UDim2.new()
 							line2.Name = 'Line'
+							line2.ZIndex = 8
 							line2.Parent = bkg
 							colorline = Instance.new('Frame')
 							colorline.BorderSizePixel = 0
+							colorline.ZIndex = 9
 							colorline.Position = isRight and UDim2.new(1, -4, 0, 0) or UDim2.new()
 							colorline.Size = UDim2.new(0, 4, 1, 0)
 							colorline.Parent = bkg
@@ -1784,6 +1790,7 @@ function vape:LoadGUI()
 						label.AutoLocalize = false
 						label.BackgroundTransparency = 1
 						label.BorderSizePixel = 0
+						label.ZIndex = 10
 						label.FontFace = FontOption.Value
 						label.Position = UDim2.fromOffset(isRight and 5 or 9, 2)
 						local configText = ''
