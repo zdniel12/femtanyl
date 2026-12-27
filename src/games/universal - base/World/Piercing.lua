@@ -1,7 +1,7 @@
 local Piercing
 local modified = {}
 local tracked = {}
-local characterConnections = {}
+local trackedCharacters = {}
 
 local function isFriendEntity(entity)
 	return entity.Player and table.find(vape.Categories.Friends.ListEnabled, entity.Player.Name) ~= nil
@@ -20,21 +20,23 @@ local function apply(item)
 				Type = 'BasePart'
 			}
 		end
-		item.LocalTransparencyModifier = 1
-		item.CanCollide = false
-		item.CanQuery = false
-		item.CanTouch = false
+		if item.LocalTransparencyModifier ~= 1 then item.LocalTransparencyModifier = 1 end
+		if item.CanCollide then item.CanCollide = false end
+		if item.CanQuery then item.CanQuery = false end
+		if item.CanTouch then item.CanTouch = false end
 	elseif item:IsA('Humanoid') then
 		if not modified[item] then
 			modified[item] = {DisplayDistanceType = item.DisplayDistanceType, Type = 'Humanoid'}
 		end
-		item.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
+		if item.DisplayDistanceType ~= Enum.HumanoidDisplayDistanceType.None then
+			item.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
+		end
 	elseif item:IsA('Decal') or item:IsA('Texture') then
 		if not modified[item] then modified[item] = {Transparency = item.Transparency, Type = 'Transparency'} end
-		item.Transparency = 1
+		if item.Transparency ~= 1 then item.Transparency = 1 end
 	elseif item:IsA('BillboardGui') or item:IsA('SurfaceGui') or item:IsA('ParticleEmitter') or item:IsA('Trail') or item:IsA('Beam') or item:IsA('Highlight') or item:IsA('Fire') or item:IsA('Smoke') or item:IsA('Sparkles') then
 		if not modified[item] then modified[item] = {Enabled = item.Enabled, Type = 'Enabled'} end
-		item.Enabled = false
+		if item.Enabled then item.Enabled = false end
 	end
 end
 
@@ -61,37 +63,55 @@ local function restoreAll()
 	table.clear(modified)
 end
 
-local function refresh()
-	local active = {}
+local function untrackCharacter(character)
+	local state = trackedCharacters[character]
+	if not state then return end
+	state.Connection:Disconnect()
+	for item in state.Items do
+		local data = modified[item]
+		if data then
+			restore(item, data)
+			modified[item] = nil
+		end
+	end
+	trackedCharacters[character] = nil
+end
+
+local function trackEntity(entity)
+	local character = entity.Character
+	if not isFriendEntity(entity) or not character or trackedCharacters[character] then return end
+
+	local state = {Items = {}}
+	trackedCharacters[character] = state
+	state.Connection = character.DescendantAdded:Connect(function(item)
+		if Piercing and Piercing.Enabled and isFriendEntity(entity) then
+			state.Items[item] = true
+			apply(item)
+		end
+	end)
+	task.spawn(function()
+		for index, item in character:GetDescendants() do
+			if trackedCharacters[character] ~= state then return end
+			state.Items[item] = true
+			apply(item)
+			if index % 40 == 0 then
+				task.wait()
+			end
+		end
+	end)
+end
+
+local function refreshFriends()
 	local activeCharacters = {}
 	for _, entity in entitylib.List do
 		if isFriendEntity(entity) and entity.Character then
-			activeCharacters[entity.Character] = entity
-			for _, item in entity.Character:GetDescendants() do
-				active[item] = true
-				apply(item)
-			end
+			activeCharacters[entity.Character] = true
+			trackEntity(entity)
 		end
 	end
-	for character, entity in activeCharacters do
-		if not characterConnections[character] then
-			characterConnections[character] = character.DescendantAdded:Connect(function(item)
-				if Piercing and Piercing.Enabled and isFriendEntity(entity) then
-					apply(item)
-				end
-			end)
-		end
-	end
-	for character, connection in characterConnections do
+	for character in trackedCharacters do
 		if not activeCharacters[character] then
-			connection:Disconnect()
-			characterConnections[character] = nil
-		end
-	end
-	for item, data in modified do
-		if not active[item] then
-			restore(item, data)
-			modified[item] = nil
+			untrackCharacter(character)
 		end
 	end
 end
@@ -101,9 +121,8 @@ local function disconnectTracking()
 		connection:Disconnect()
 	end
 	table.clear(tracked)
-	for character, connection in characterConnections do
-		connection:Disconnect()
-		characterConnections[character] = nil
+	for character in trackedCharacters do
+		untrackCharacter(character)
 	end
 end
 
@@ -112,10 +131,14 @@ Piercing = vape.Categories.World:CreateModule({
 	Function = function(callback)
 		vape.Categories.Friends.Update:Fire()
 		if callback then
-			refresh()
-			tracked[#tracked + 1] = entitylib.Events.EntityAdded:Connect(refresh)
-			tracked[#tracked + 1] = entitylib.Events.EntityRemoved:Connect(refresh)
-			tracked[#tracked + 1] = vape.Categories.Friends.Update.Event:Connect(refresh)
+			refreshFriends()
+			tracked[#tracked + 1] = entitylib.Events.EntityAdded:Connect(trackEntity)
+			tracked[#tracked + 1] = entitylib.Events.EntityRemoved:Connect(function(entity)
+				if entity.Character then
+					untrackCharacter(entity.Character)
+				end
+			end)
+			tracked[#tracked + 1] = vape.Categories.Friends.Update.Event:Connect(refreshFriends)
 		else
 			disconnectTracking()
 			restoreAll()

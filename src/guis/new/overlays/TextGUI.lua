@@ -16,6 +16,7 @@ local HideModulesList
 local HideRender
 local Lowercase
 local ShowModuleConfigs
+local ModuleConfigColor
 local CustomText
 local CustomTextBox
 local CustomTextFont
@@ -121,7 +122,7 @@ Animations = TextGUI:CreateToggle({
 })
 Watermark = TextGUI:CreateToggle({
 	Name = 'Watermark',
-	Tooltip = 'Renders a vape watermark',
+	Tooltip = 'Renders the femtanyl watermark.',
 	Function = function()
 		vape:UpdateTextGUI()
 	end
@@ -188,9 +189,22 @@ Lowercase = TextGUI:CreateToggle({
 ShowModuleConfigs = TextGUI:CreateToggle({
 	Name = 'Show module configs',
 	Tooltip = 'Shows dropdown selections beside enabled module names.',
-	Function = function()
+	Function = function(enabled)
+		ModuleConfigColor.Object.Visible = enabled
 		vape:UpdateTextGUI()
 	end
+})
+ModuleConfigColor = TextGUI:CreateColorSlider({
+	Name = 'Module config color',
+	Tooltip = 'Sets the color used for module configuration text in the ArrayList.',
+	DefaultHue = 0,
+	DefaultSat = 0,
+	DefaultValue = 0.82,
+	Function = function()
+		vape:UpdateTextGUI()
+	end,
+	Visible = false,
+	Darker = true
 })
 CustomText = TextGUI:CreateToggle({
 	Name = 'Add custom text',
@@ -260,6 +274,18 @@ Logo.Position = UDim2.new(1, -142, 0, 3)
 Logo.Size = UDim2.fromOffset(81, 24)
 Logo.Visible = false
 Logo.Parent = ArrayListRoot
+local LogoText = Instance.new('TextLabel')
+LogoText.BackgroundTransparency = 1
+LogoText.FontFace = uipallet.Font
+LogoText.Name = 'LogoText'
+LogoText.Size = UDim2.fromScale(1, 1)
+LogoText.Text = 'femtanyl'
+LogoText.TextColor3 = Color3.new(1, 1, 1)
+LogoText.TextSize = 15
+LogoText.TextXAlignment = Enum.TextXAlignment.Center
+LogoText.TextYAlignment = Enum.TextYAlignment.Center
+LogoText.Parent = Logo
+Logo.Image = ''
 local LogoV4 = Instance.new('ImageLabel')
 LogoV4.BackgroundColor3 = Color3.new()
 LogoV4.BackgroundTransparency = 1
@@ -276,12 +302,14 @@ LogoShadow.Position = UDim2.fromOffset(1, 1)
 LogoShadow.Visible = true
 LogoShadow.ZIndex = 0
 LogoShadow.Parent = Logo
+LogoShadow.LogoText.TextColor3 = Color3.new()
+LogoShadow.LogoText.TextTransparency = 0.65
 LogoShadow.Logo2.ImageColor3 = Color3.new()
 LogoShadow.Logo2.ImageTransparency = 0.65
 LogoShadow.Logo2.ZIndex = 0
 local LogoGradient = Instance.new('UIGradient')
 LogoGradient.Rotation = 90
-LogoGradient.Parent = Logo
+LogoGradient.Parent = LogoText
 local LogoGradient2 = Instance.new('UIGradient')
 LogoGradient2.Rotation = 90
 LogoGradient2.Parent = LogoV4
@@ -446,7 +474,8 @@ function vape:UpdateTextGUI(afterload)
 						end
 					end
 					if #selections > 0 then
-						configText = ' ('..table.concat(selections, ', ')..')'
+						local configColor = Color3.fromHSV(ModuleConfigColor.Hue, ModuleConfigColor.Sat, ModuleConfigColor.Value):ToHex()
+						configText = ' <font color="#'..configColor..'">('..table.concat(selections, ', ')..')</font>'
 					end
 				end
 				label.Text = name..configText..(module.ExtraText and " <font color='#A8A8A8'>"..module.ExtraText()..'</font>' or '')
