@@ -1347,7 +1347,7 @@ function vape:LoadGUI()
 				if ArrayListRoot then
 					ArrayListRoot.Visible = callback
 				end
-				vape:UpdateTextGUI()
+				vape:UpdateTextGUI(true)
 			end
 		})
 		Sort = TextGUI:CreateDropdown({
@@ -1563,6 +1563,12 @@ function vape:LoadGUI()
 		ArrayListRoot.Size = UDim2.fromOffset(220, 400)
 		ArrayListRoot.Visible = TextGUI.Button.Enabled
 		ArrayListRoot.Parent = scaledgui
+		local WatermarkRoot = Instance.new('Frame')
+		WatermarkRoot.BackgroundTransparency = 1
+		WatermarkRoot.Name = 'ArrayListWatermark'
+		WatermarkRoot.Size = ArrayListRoot.Size
+		WatermarkRoot.Visible = TextGUI.Button.Enabled and Watermark.Enabled
+		WatermarkRoot.Parent = scaledgui
 		local function updateArrayListPosition()
 			local overlayPosition = TextGUI.Object.AbsolutePosition
 			local overlaySize = TextGUI.Object.AbsoluteSize
@@ -1577,6 +1583,8 @@ function vape:LoadGUI()
 			y = math.clamp(y, 0, math.max(screenHeight - 100, 0))
 			ArrayListRoot.Size = UDim2.fromOffset(width, math.max(screenHeight - y, 100))
 			ArrayListRoot.Position = UDim2.fromOffset(x, y)
+			WatermarkRoot.Size = ArrayListRoot.Size
+			WatermarkRoot.Position = ArrayListRoot.Position
 			return isRight
 		end
 		Scale = Instance.new('UIScale')
@@ -1590,7 +1598,7 @@ function vape:LoadGUI()
 		Logo.Position = UDim2.new(1, -142, 0, 3)
 		Logo.Size = UDim2.fromOffset(81, 24)
 		Logo.Visible = false
-		Logo.Parent = ArrayListRoot
+		Logo.Parent = WatermarkRoot
 		local LogoText = Instance.new('TextLabel')
 		LogoText.BackgroundTransparency = 1
 		LogoText.FontFace = uipallet.Font
@@ -1698,6 +1706,7 @@ function vape:LoadGUI()
 		function vape:UpdateTextGUI(afterload)
 			if not afterload and not vape.Loaded then return end
 			ArrayListRoot.Visible = TextGUI.Button.Enabled
+			WatermarkRoot.Visible = TextGUI.Button.Enabled and Watermark.Enabled
 			if TextGUI.Button.Enabled then
 				local isRight = updateArrayListPosition()
 		
