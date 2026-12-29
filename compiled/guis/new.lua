@@ -1562,23 +1562,32 @@ function vape:LoadGUI()
 		ArrayListRoot.Name = 'ArrayListRoot'
 		ArrayListRoot.Size = UDim2.fromOffset(220, 400)
 		ArrayListRoot.Visible = TextGUI.Button.Enabled
-		ArrayListRoot.Parent = scaledgui
+		local ArrayListScreenGui = Instance.new('ScreenGui')
+		ArrayListScreenGui.Name = 'FemtanylArrayList'
+		ArrayListScreenGui.DisplayOrder = gui.DisplayOrder + 1
+		ArrayListScreenGui.IgnoreGuiInset = true
+		ArrayListScreenGui.ResetOnSpawn = false
+		ArrayListScreenGui.ZIndexBehavior = Enum.ZIndexBehavior.Global
+		ArrayListScreenGui.Parent = gui.Parent
+		ArrayListRoot.Parent = ArrayListScreenGui
 		local WatermarkRoot = Instance.new('Frame')
 		WatermarkRoot.BackgroundTransparency = 1
 		WatermarkRoot.Name = 'ArrayListWatermark'
 		WatermarkRoot.Size = ArrayListRoot.Size
 		WatermarkRoot.Visible = TextGUI.Button.Enabled and Watermark.Enabled
-		WatermarkRoot.Parent = scaledgui
+		WatermarkRoot.Parent = ArrayListScreenGui
+		vape:Clean(function()
+			ArrayListScreenGui:Destroy()
+		end)
 		local function updateArrayListPosition()
 			local overlayPosition = TextGUI.Object.AbsolutePosition
 			local overlaySize = TextGUI.Object.AbsoluteSize
-			local scaleFactor = scale.Scale
-			local width = math.max(overlaySize.X / scaleFactor, 1)
-			local screenWidth = gui.AbsoluteSize.X / scaleFactor
-			local screenHeight = gui.AbsoluteSize.Y / scaleFactor
+			local width = math.max(overlaySize.X, 1)
+			local screenWidth = gui.AbsoluteSize.X
+			local screenHeight = gui.AbsoluteSize.Y
 			local isRight = overlayPosition.X + (overlaySize.X / 2) > (gui.AbsoluteSize.X / 2)
-			local x = isRight and ((overlayPosition.X - overlaySize.X) / scaleFactor) or ((overlayPosition.X + overlaySize.X) / scaleFactor)
-			local y = TextGUI.Children.AbsolutePosition.Y / scaleFactor
+			local x = isRight and (overlayPosition.X - overlaySize.X) or (overlayPosition.X + overlaySize.X)
+			local y = TextGUI.Children.AbsolutePosition.Y
 			x = math.clamp(x, 0, math.max(screenWidth - width, 0))
 			y = math.clamp(y, 0, math.max(screenHeight - 100, 0))
 			ArrayListRoot.Size = UDim2.fromOffset(width, math.max(screenHeight - y, 100))
