@@ -53,9 +53,9 @@ local function finishLoading()
 	vape.Init = nil
 	vape:Load()
 	local function saveBeforeExit()
-		if vape and vape.Loaded then
+		if vape and type(vape.Save) == 'function' then
 			pcall(function()
-				vape:Save()
+				vape:Save(nil, true)
 			end)
 		end
 	end

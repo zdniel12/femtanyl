@@ -606,9 +606,9 @@ function vape:Remove(obj)
 	end
 end
 
-function vape:Save(newProfile)
-	if not self.Loaded then
-		return
+function vape:Save(newProfile, force)
+	if not self.Loaded and not force then
+		return false
 	end
 
 	local guiData = {
@@ -636,8 +636,11 @@ function vape:Save(newProfile)
 		module:Save(mainData.Legit)
 	end
 
-	writefile('InhalerV4/profiles/'..game.GameId..'.gui.txt', httpService:JSONEncode(guiData))
-	writefile('InhalerV4/profiles/'..self.Profile..self.Place..'.txt', httpService:JSONEncode(mainData))
+	local success = pcall(function()
+		writefile('InhalerV4/profiles/'..game.GameId..'.gui.txt', httpService:JSONEncode(guiData))
+		writefile('InhalerV4/profiles/'..self.Profile..self.Place..'.txt', httpService:JSONEncode(mainData))
+	end)
+	return success
 end
 
 function vape:SaveOptions(obj)
@@ -674,7 +677,7 @@ function vape:SortCategories()
 end
 
 function vape:Uninject()
-	self:Save()
+	self:Save(nil, true)
 	self.Loaded = nil
 
 	for _, module in self.Modules do
