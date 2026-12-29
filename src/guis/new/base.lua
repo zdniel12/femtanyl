@@ -2,9 +2,9 @@ local vape = {
 	ActiveBinds = {},
 	Categories = {},
 	GUIColor = {
-		Hue = 0.46,
-		Sat = 0.96,
-		Value = 0.52
+		Hue = 0.59844,
+		Sat = 0.74026,
+		Value = 0.90588
 	},
 	HeldKeybinds = {},
 	Loaded = false,

@@ -1,18 +1,18 @@
 local component = {
 	CustomColor = false,
-	Hue = 0.46,
+	Hue = 0.59844,
 	Notch = 4,
 	Rainbow = false,
-	Sat = 0.96,
+	Sat = 0.74026,
 	Type = 'GUISlider',
-	Value = 0.52
+	Value = 0.90588
 }
 local colors = {
 	Color3.fromRGB(250, 50, 56),
 	Color3.fromRGB(242, 99, 33),
 	Color3.fromRGB(252, 179, 22),
 	Color3.fromRGB(5, 133, 104),
-	Color3.fromRGB(47, 122, 229),
+	Color3.fromRGB(60, 130, 231),
 	Color3.fromRGB(126, 84, 217),
 	Color3.fromRGB(232, 96, 152)
 }

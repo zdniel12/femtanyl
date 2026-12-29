@@ -140,6 +140,7 @@ entitylib.EntityMouse = function(entitysettings)
 			if not entitysettings.Players and entity.Player then continue end
 			if not entitysettings.NPCs and entity.NPC then continue end
 			if not entity.Targetable then continue end
+			if entitysettings.Check and not entitysettings.Check(entity) then continue end
 			local position, vis = gameCamera.WorldToViewportPoint(gameCamera, entity[entitysettings.Part].Position)
 			if not vis then continue end
 			local mag = (mouseLocation - Vector2.new(position.x, position.y)).Magnitude
@@ -176,6 +177,7 @@ entitylib.EntityPosition = function(entitysettings)
 			if not entitysettings.Players and entity.Player then continue end
 			if not entitysettings.NPCs and entity.NPC then continue end
 			if not entity.Targetable then continue end
+			if entitysettings.Check and not entitysettings.Check(entity) then continue end
 			local mag = (entity[entitysettings.Part].Position - localPosition).Magnitude
 			if mag > entitysettings.Range then continue end
 			if entitylib.isVulnerable(entity) then

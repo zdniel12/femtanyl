@@ -1258,6 +1258,10 @@ run(function()
 	local ShowTarget
 	local moveConst = Vector2.new(1, 0.77) * math.rad(0.5)
 	
+	local function isFriendEntity(entity)
+		return entity.Player and table.find(vape.Categories.Friends.ListEnabled, entity.Player.Name) ~= nil
+	end
+	
 	local function wrapAngle(num)
 		return ((num + math.pi) % math.tau) - math.pi
 	end
@@ -1303,6 +1307,9 @@ run(function()
 						Players = Targets.Players.Enabled,
 						NPCs = Targets.NPCs.Enabled,
 						Wallcheck = Targets.Walls.Enabled,
+						Check = function(targetEntity)
+							return not isFriendEntity(targetEntity)
+						end,
 						Origin = positionMode and origin or nil
 					})
 	
@@ -1567,13 +1574,28 @@ run(function()
 		table.clear(modified)
 	end
 	
+	local function restoreEntity(entity)
+		if not entity.Character then return end
+		for part, data in modified do
+			if part.Parent and part:IsDescendantOf(entity.Character) then
+				part.Size = data.Size
+				part.Transparency = data.Transparency
+				part.CanCollide = data.CanCollide
+				part.Massless = data.Massless
+				modified[part] = nil
+			end
+		end
+	end
+	
 	HeadExpander = vape.Categories.Combat:CreateModule({
 		Name = 'Head Expander',
 		Function = function(callback)
 			if callback then
 				repeat
 					for _, entity in entitylib.List do
-						if not isFriendEntity(entity) then
+						if isFriendEntity(entity) then
+							restoreEntity(entity)
+						else
 							if (Targets.Players.Enabled and entity.Player) or (Targets.NPCs.Enabled and entity.NPC) then
 								local parts = {}
 								if PartType.Value == 'Root Part' then
@@ -1650,23 +1672,36 @@ run(function()
 		table.clear(modified)
 	end
 	
+	local function restorePart(part)
+		local data = modified[part]
+		if not data then return end
+		if part.Parent then
+			part.Size = data.Size
+			part.Transparency = data.Transparency
+			part.CanCollide = data.CanCollide
+		end
+		modified[part] = nil
+	end
+	
 	Hitbox = vape.Categories.Combat:CreateModule({
 		Name = 'Hitbox',
 		Function = function(callback)
 			if callback then
 				repeat
 					for _, entity in entitylib.List do
-						if not isFriendEntity(entity) then
-							if (Targets.Players.Enabled and entity.Player) or (Targets.NPCs.Enabled and entity.NPC) then
-								local part = entity.RootPart
-								if part then
-									if not modified[part] then
-										modified[part] = {Size = part.Size, Transparency = part.Transparency, CanCollide = part.CanCollide}
-										part.Transparency = 1
-										part.CanCollide = false
-									end
-									part.Size = Vector3.new(Expand.Value, Expand.Value, Expand.Value)
+						local part = entity.RootPart
+						if isFriendEntity(entity) then
+							if part then
+								restorePart(part)
+							end
+						elseif (Targets.Players.Enabled and entity.Player) or (Targets.NPCs.Enabled and entity.NPC) then
+							if part then
+								if not modified[part] then
+									modified[part] = {Size = part.Size, Transparency = part.Transparency, CanCollide = part.CanCollide}
+									part.Transparency = 1
+									part.CanCollide = false
 								end
+								part.Size = Vector3.new(Expand.Value, Expand.Value, Expand.Value)
 							end
 						end
 					end

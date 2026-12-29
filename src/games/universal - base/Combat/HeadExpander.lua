@@ -21,13 +21,28 @@ local function restore()
 	table.clear(modified)
 end
 
+local function restoreEntity(entity)
+	if not entity.Character then return end
+	for part, data in modified do
+		if part.Parent and part:IsDescendantOf(entity.Character) then
+			part.Size = data.Size
+			part.Transparency = data.Transparency
+			part.CanCollide = data.CanCollide
+			part.Massless = data.Massless
+			modified[part] = nil
+		end
+	end
+end
+
 HeadExpander = vape.Categories.Combat:CreateModule({
 	Name = 'Head Expander',
 	Function = function(callback)
 		if callback then
 			repeat
 				for _, entity in entitylib.List do
-					if not isFriendEntity(entity) then
+					if isFriendEntity(entity) then
+						restoreEntity(entity)
+					else
 						if (Targets.Players.Enabled and entity.Player) or (Targets.NPCs.Enabled and entity.NPC) then
 							local parts = {}
 							if PartType.Value == 'Root Part' then

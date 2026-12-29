@@ -16,6 +16,7 @@ local HideModulesList
 local HideRender
 local Lowercase
 local ShowModuleConfigs
+local ModuleConfigMode
 local ModuleConfigColor
 local CustomText
 local CustomTextBox
@@ -188,11 +189,22 @@ Lowercase = TextGUI:CreateToggle({
 })
 ShowModuleConfigs = TextGUI:CreateToggle({
 	Name = 'Show module configs',
-	Tooltip = 'Shows dropdown selections beside enabled module names.',
+	Tooltip = 'Shows module settings beside enabled module names.',
 	Function = function(enabled)
+		ModuleConfigMode.Object.Visible = enabled
 		ModuleConfigColor.Object.Visible = enabled
 		vape:UpdateTextGUI()
 	end
+})
+ModuleConfigMode = TextGUI:CreateDropdown({
+	Name = 'Config display mode',
+	List = {'Complicated', 'Simple'},
+	Tooltip = 'Simple shows the first setting; Complicated shows every dropdown setting.',
+	Function = function()
+		vape:UpdateTextGUI()
+	end,
+	Visible = false,
+	Darker = true
 })
 ModuleConfigColor = TextGUI:CreateColorSlider({
 	Name = 'Module config color',
@@ -301,24 +313,12 @@ local Logo = Instance.new('ImageLabel')
 Logo.BackgroundColor3 = Color3.new()
 Logo.BackgroundTransparency = 1
 Logo.BorderSizePixel = 0
-Logo.Image = getvapeasset('InhalerV4/assets/new/vapelogo.png')
+Logo.Image = 'rbxassetid://71728026483785'
 Logo.Name = 'Logo'
 Logo.Position = UDim2.new(1, -142, 0, 3)
 Logo.Size = UDim2.fromOffset(81, 24)
 Logo.Visible = false
 Logo.Parent = WatermarkRoot
-local LogoText = Instance.new('TextLabel')
-LogoText.BackgroundTransparency = 1
-LogoText.FontFace = uipallet.Font
-LogoText.Name = 'LogoText'
-LogoText.Size = UDim2.fromScale(1, 1)
-LogoText.Text = 'femtanyl'
-LogoText.TextColor3 = Color3.new(1, 1, 1)
-LogoText.TextSize = 15
-LogoText.TextXAlignment = Enum.TextXAlignment.Center
-LogoText.TextYAlignment = Enum.TextYAlignment.Center
-LogoText.Parent = Logo
-Logo.Image = ''
 local LogoV4 = Instance.new('ImageLabel')
 LogoV4.BackgroundColor3 = Color3.new()
 LogoV4.BackgroundTransparency = 1
@@ -335,14 +335,12 @@ LogoShadow.Position = UDim2.fromOffset(1, 1)
 LogoShadow.Visible = true
 LogoShadow.ZIndex = 0
 LogoShadow.Parent = Logo
-LogoShadow.LogoText.TextColor3 = Color3.new()
-LogoShadow.LogoText.TextTransparency = 0.65
 LogoShadow.Logo2.ImageColor3 = Color3.new()
 LogoShadow.Logo2.ImageTransparency = 0.65
 LogoShadow.Logo2.ZIndex = 0
 local LogoGradient = Instance.new('UIGradient')
 LogoGradient.Rotation = 90
-LogoGradient.Parent = LogoText
+LogoGradient.Parent = Logo
 local LogoGradient2 = Instance.new('UIGradient')
 LogoGradient2.Rotation = 90
 LogoGradient2.Parent = LogoV4
@@ -513,9 +511,13 @@ function vape:UpdateTextGUI(afterload)
 				local configText = ''
 				if ShowModuleConfigs.Enabled then
 					local selections = {}
+					local maxSelections = ModuleConfigMode.Value == 'Simple' and 1 or math.huge
 					for _, option in module.Options do
 						if option.Type == 'Dropdown' and option.Value and option.Value ~= 'None' then
 							table.insert(selections, tostring(option.Value))
+							if #selections >= maxSelections then
+								break
+							end
 						end
 					end
 					if #selections > 0 then

@@ -18,23 +18,36 @@ local function restore()
 	table.clear(modified)
 end
 
+local function restorePart(part)
+	local data = modified[part]
+	if not data then return end
+	if part.Parent then
+		part.Size = data.Size
+		part.Transparency = data.Transparency
+		part.CanCollide = data.CanCollide
+	end
+	modified[part] = nil
+end
+
 Hitbox = vape.Categories.Combat:CreateModule({
 	Name = 'Hitbox',
 	Function = function(callback)
 		if callback then
 			repeat
 				for _, entity in entitylib.List do
-					if not isFriendEntity(entity) then
-						if (Targets.Players.Enabled and entity.Player) or (Targets.NPCs.Enabled and entity.NPC) then
-							local part = entity.RootPart
-							if part then
-								if not modified[part] then
-									modified[part] = {Size = part.Size, Transparency = part.Transparency, CanCollide = part.CanCollide}
-									part.Transparency = 1
-									part.CanCollide = false
-								end
-								part.Size = Vector3.new(Expand.Value, Expand.Value, Expand.Value)
+					local part = entity.RootPart
+					if isFriendEntity(entity) then
+						if part then
+							restorePart(part)
+						end
+					elseif (Targets.Players.Enabled and entity.Player) or (Targets.NPCs.Enabled and entity.NPC) then
+						if part then
+							if not modified[part] then
+								modified[part] = {Size = part.Size, Transparency = part.Transparency, CanCollide = part.CanCollide}
+								part.Transparency = 1
+								part.CanCollide = false
 							end
+							part.Size = Vector3.new(Expand.Value, Expand.Value, Expand.Value)
 						end
 					end
 				end

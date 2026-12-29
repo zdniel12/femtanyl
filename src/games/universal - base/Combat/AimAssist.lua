@@ -15,6 +15,10 @@ local Key
 local ShowTarget
 local moveConst = Vector2.new(1, 0.77) * math.rad(0.5)
 
+local function isFriendEntity(entity)
+	return entity.Player and table.find(vape.Categories.Friends.ListEnabled, entity.Player.Name) ~= nil
+end
+
 local function wrapAngle(num)
 	return ((num + math.pi) % math.tau) - math.pi
 end
@@ -60,6 +64,9 @@ AimAssist = vape.Categories.Combat:CreateModule({
 					Players = Targets.Players.Enabled,
 					NPCs = Targets.NPCs.Enabled,
 					Wallcheck = Targets.Walls.Enabled,
+					Check = function(targetEntity)
+						return not isFriendEntity(targetEntity)
+					end,
 					Origin = positionMode and origin or nil
 				})
 

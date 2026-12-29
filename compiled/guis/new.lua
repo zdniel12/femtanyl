@@ -2,9 +2,9 @@ local vape = {
 	ActiveBinds = {},
 	Categories = {},
 	GUIColor = {
-		Hue = 0.46,
-		Sat = 0.96,
-		Value = 0.52
+		Hue = 0.59844,
+		Sat = 0.74026,
+		Value = 0.90588
 	},
 	HeldKeybinds = {},
 	Loaded = false,
@@ -1317,6 +1317,7 @@ function vape:LoadGUI()
 		local HideRender
 		local Lowercase
 		local ShowModuleConfigs
+		local ModuleConfigMode
 		local ModuleConfigColor
 		local CustomText
 		local CustomTextBox
@@ -1489,11 +1490,22 @@ function vape:LoadGUI()
 		})
 		ShowModuleConfigs = TextGUI:CreateToggle({
 			Name = 'Show module configs',
-			Tooltip = 'Shows dropdown selections beside enabled module names.',
+			Tooltip = 'Shows module settings beside enabled module names.',
 			Function = function(enabled)
+				ModuleConfigMode.Object.Visible = enabled
 				ModuleConfigColor.Object.Visible = enabled
 				vape:UpdateTextGUI()
 			end
+		})
+		ModuleConfigMode = TextGUI:CreateDropdown({
+			Name = 'Config display mode',
+			List = {'Complicated', 'Simple'},
+			Tooltip = 'Simple shows the first setting; Complicated shows every dropdown setting.',
+			Function = function()
+				vape:UpdateTextGUI()
+			end,
+			Visible = false,
+			Darker = true
 		})
 		ModuleConfigColor = TextGUI:CreateColorSlider({
 			Name = 'Module config color',
@@ -1602,24 +1614,12 @@ function vape:LoadGUI()
 		Logo.BackgroundColor3 = Color3.new()
 		Logo.BackgroundTransparency = 1
 		Logo.BorderSizePixel = 0
-		Logo.Image = getvapeasset('InhalerV4/assets/new/vapelogo.png')
+		Logo.Image = 'rbxassetid://71728026483785'
 		Logo.Name = 'Logo'
 		Logo.Position = UDim2.new(1, -142, 0, 3)
 		Logo.Size = UDim2.fromOffset(81, 24)
 		Logo.Visible = false
 		Logo.Parent = WatermarkRoot
-		local LogoText = Instance.new('TextLabel')
-		LogoText.BackgroundTransparency = 1
-		LogoText.FontFace = uipallet.Font
-		LogoText.Name = 'LogoText'
-		LogoText.Size = UDim2.fromScale(1, 1)
-		LogoText.Text = 'femtanyl'
-		LogoText.TextColor3 = Color3.new(1, 1, 1)
-		LogoText.TextSize = 15
-		LogoText.TextXAlignment = Enum.TextXAlignment.Center
-		LogoText.TextYAlignment = Enum.TextYAlignment.Center
-		LogoText.Parent = Logo
-		Logo.Image = ''
 		local LogoV4 = Instance.new('ImageLabel')
 		LogoV4.BackgroundColor3 = Color3.new()
 		LogoV4.BackgroundTransparency = 1
@@ -1636,14 +1636,12 @@ function vape:LoadGUI()
 		LogoShadow.Visible = true
 		LogoShadow.ZIndex = 0
 		LogoShadow.Parent = Logo
-		LogoShadow.LogoText.TextColor3 = Color3.new()
-		LogoShadow.LogoText.TextTransparency = 0.65
 		LogoShadow.Logo2.ImageColor3 = Color3.new()
 		LogoShadow.Logo2.ImageTransparency = 0.65
 		LogoShadow.Logo2.ZIndex = 0
 		local LogoGradient = Instance.new('UIGradient')
 		LogoGradient.Rotation = 90
-		LogoGradient.Parent = LogoText
+		LogoGradient.Parent = Logo
 		local LogoGradient2 = Instance.new('UIGradient')
 		LogoGradient2.Rotation = 90
 		LogoGradient2.Parent = LogoV4
@@ -1814,9 +1812,13 @@ function vape:LoadGUI()
 						local configText = ''
 						if ShowModuleConfigs.Enabled then
 							local selections = {}
+							local maxSelections = ModuleConfigMode.Value == 'Simple' and 1 or math.huge
 							for _, option in module.Options do
 								if option.Type == 'Dropdown' and option.Value and option.Value ~= 'None' then
 									table.insert(selections, tostring(option.Value))
+									if #selections >= maxSelections then
+										break
+									end
 								end
 							end
 							if #selections > 0 then
@@ -5064,19 +5066,19 @@ components = {
 	GUISlider = function(props, children, api)
 		local component = {
 			CustomColor = false,
-			Hue = 0.46,
+			Hue = 0.59844,
 			Notch = 4,
 			Rainbow = false,
-			Sat = 0.96,
+			Sat = 0.74026,
 			Type = 'GUISlider',
-			Value = 0.52
+			Value = 0.90588
 		}
 		local colors = {
 			Color3.fromRGB(250, 50, 56),
 			Color3.fromRGB(242, 99, 33),
 			Color3.fromRGB(252, 179, 22),
 			Color3.fromRGB(5, 133, 104),
-			Color3.fromRGB(47, 122, 229),
+			Color3.fromRGB(60, 130, 231),
 			Color3.fromRGB(126, 84, 217),
 			Color3.fromRGB(232, 96, 152)
 		}
@@ -5534,6 +5536,7 @@ components = {
 		api.Options[props.Name] = component
 		
 		return component
+		
 	end,
 	ImageToggle = function(props, children, api)
 		local component = {
