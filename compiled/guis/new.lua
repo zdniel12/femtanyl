@@ -1598,7 +1598,7 @@ function vape:LoadGUI()
 			local screenWidth = gui.AbsoluteSize.X
 			local screenHeight = gui.AbsoluteSize.Y
 			local isRight = overlayPosition.X + (overlaySize.X / 2) > (gui.AbsoluteSize.X / 2)
-			local x = isRight and (overlayPosition.X - overlaySize.X) or (overlayPosition.X + overlaySize.X)
+			local x = overlayPosition.X
 			local y = TextGUI.Children.AbsolutePosition.Y
 			x = math.clamp(x, 0, math.max(screenWidth - width, 0))
 			y = math.clamp(y, 0, math.max(screenHeight - 100, 0))
@@ -1610,11 +1610,37 @@ function vape:LoadGUI()
 		end
 		Scale = Instance.new('UIScale')
 		Scale.Parent = ArrayListRoot
+		local function getFemtanylLogo()
+			local path = 'InhalerV4/assets/new/femtanyl.png'
+			local fallback = getvapeasset('InhalerV4/assets/new/vapelogo.png')
+			if type(getcustomasset) ~= 'function' then return fallback end
+		
+			if type(isfile) == 'function' and not isfile(path) and type(readfile) == 'function' and type(writefile) == 'function' then
+				local commit = 'main'
+				local commitPath = 'InhalerV4/profiles/commit.txt'
+				if isfile(commitPath) then
+					commit = readfile(commitPath)
+				end
+		
+				local success, data = pcall(function()
+					return game:HttpGet('https://raw.githubusercontent.com/zdniel12/femtanyl/'..commit..'/src/guis/new/assets/femtanyl.png', true)
+				end)
+				if success and type(data) == 'string' and data:sub(1, 8) == '\137PNG\r\n\26\n' then
+					pcall(writefile, path, data)
+				end
+			end
+		
+			if type(isfile) == 'function' and isfile(path) then
+				local success, asset = pcall(getcustomasset, path)
+				if success and type(asset) == 'string' then return asset end
+			end
+			return fallback
+		end
 		local Logo = Instance.new('ImageLabel')
 		Logo.BackgroundColor3 = Color3.new()
 		Logo.BackgroundTransparency = 1
 		Logo.BorderSizePixel = 0
-		Logo.Image = 'rbxassetid://71728026483785'
+		Logo.Image = getFemtanylLogo()
 		Logo.Name = 'Logo'
 		Logo.Position = UDim2.new(1, -142, 0, 3)
 		Logo.Size = UDim2.fromOffset(81, 24)
