@@ -1422,9 +1422,9 @@ function vape:LoadGUI()
 				vape:UpdateTextGUI()
 			end
 		})
-		Watermark = vape.Categories.Render:CreateModule({
+		Watermark = TextGUI:CreateToggle({
 			Name = 'Watermark',
-			Tooltip = 'Renders the Femtanyl watermark.',
+			Tooltip = 'Renders the femtanyl watermark.',
 			Function = function()
 				vape:UpdateTextGUI()
 			end
@@ -1586,7 +1586,7 @@ function vape:LoadGUI()
 		WatermarkRoot.BackgroundTransparency = 1
 		WatermarkRoot.Name = 'ArrayListWatermark'
 		WatermarkRoot.Size = ArrayListRoot.Size
-		WatermarkRoot.Visible = Watermark.Enabled
+		WatermarkRoot.Visible = TextGUI.Button.Enabled and Watermark.Enabled
 		WatermarkRoot.Parent = ArrayListScreenGui
 		vape:Clean(function()
 			ArrayListScreenGui:Destroy()
@@ -1739,12 +1739,13 @@ function vape:LoadGUI()
 		function vape:UpdateTextGUI(afterload)
 			if not afterload and not vape.Loaded then return end
 			ArrayListRoot.Visible = TextGUI.Button.Enabled
-			WatermarkRoot.Visible = Watermark.Enabled
-			Logo.Visible = Watermark.Enabled
-			local isRight = updateArrayListPosition()
-			Logo.Position = isRight and UDim2.new(1 / Scale.Scale, -113, 0, 6) or UDim2.fromOffset(0, 6)
-			LogoShadow.Visible = Shadow.Enabled
+			WatermarkRoot.Visible = TextGUI.Button.Enabled and Watermark.Enabled
 			if TextGUI.Button.Enabled then
+				local isRight = updateArrayListPosition()
+		
+				Logo.Visible = Watermark.Enabled
+				Logo.Position = isRight and UDim2.new(1 / Scale.Scale, -113, 0, 6) or UDim2.fromOffset(0, 6)
+				LogoShadow.Visible = Shadow.Enabled
 				LabelCustom.Text = CustomTextBox.Value
 				LabelCustom.FontFace = CustomTextFont.Value
 				LabelCustom.Visible = LabelCustom.Text ~= '' and CustomText.Enabled
