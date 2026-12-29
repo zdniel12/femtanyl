@@ -737,6 +737,10 @@ function vape:UpdateGUI()
 end
 
 function vape:UpdateGUIQueue(hue, sat, val)
+	if vape.UpdateDynamicIslandColor then
+		vape:UpdateDynamicIslandColor(hue, sat, val)
+	end
+
 	if TextGUI.Button.Enabled then
 		TextGUI:UpdateColor(hue, sat, val, default)
 	end

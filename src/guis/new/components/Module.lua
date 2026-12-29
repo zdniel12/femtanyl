@@ -197,6 +197,10 @@ function component:Toggle(multiple)
 		vape:UpdateTextGUI()
 	end
 
+	if vape.Loaded and vape.DynamicIslandNotify then
+		vape:DynamicIslandNotify(self.Name, self.Enabled)
+	end
+
 	task.spawn(props.Function, self.Enabled)
 end
 
