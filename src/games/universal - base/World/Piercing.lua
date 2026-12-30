@@ -128,6 +128,10 @@ end
 
 Piercing = vape.Categories.World:CreateModule({
 	Name = 'Piercing',
+	ArrayListConfig = true,
+	ExtraText = function()
+		return '(friends)'
+	end,
 	Function = function(callback)
 		vape.Categories.Friends.Update:Fire()
 		if callback then

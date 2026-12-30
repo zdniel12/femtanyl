@@ -3,6 +3,7 @@ local component = {
 	Category = api.Name,
 	Enabled = false,
 	ExtraText = props.ExtraText,
+	ArrayListConfig = props.ArrayListConfig,
 	Index = getTableSize(vape.Modules),
 	Name = props.Name,
 	Options = {},

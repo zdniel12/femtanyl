@@ -577,6 +577,7 @@ function vape:UpdateTextGUI(afterload)
 				label.ZIndex = 10
 				label.FontFace = FontOption.Value
 				label.Position = UDim2.fromOffset(isRight and 5 or 9, 2)
+				label.TextXAlignment = Enum.TextXAlignment.Left
 				local configText = ''
 				if ShowModuleConfigs.Enabled then
 					local selections = {}
@@ -594,25 +595,69 @@ function vape:UpdateTextGUI(afterload)
 						configText = ' <font color="#'..configColor..'">('..table.concat(selections, ', ')..')</font>'
 					end
 				end
-				label.Text = name..configText..(module.ExtraText and " <font color='#A8A8A8'>"..module.ExtraText()..'</font>' or '')
+				local extraText = module.ExtraText and module.ExtraText() or ''
+				if extraText ~= '' then
+					if module.ArrayListConfig then
+						if ShowModuleConfigs.Enabled then
+							local configColor = Color3.fromHSV(ModuleConfigColor.Hue, ModuleConfigColor.Sat, ModuleConfigColor.Value):ToHex()
+							configText = configText..' <font color="#'..configColor..'">'..extraText..'</font>'
+						end
+					else
+						configText = configText.." <font color='#A8A8A8'>"..extraText..'</font>'
+					end
+				end
+				local displayName = Lowercase.Enabled and string.lower(name) or name
+				label.Text = displayName
 				if Lowercase.Enabled then
-					label.Text = string.lower(label.Text)
+					configText = string.lower(configText)
 				end
 				label.TextSize = 18
-				label.RichText = true
+				label.RichText = false
 
-				local size = getfontbounds(label.ContentText, label.TextSize, label.FontFace)
-				label.Size = UDim2.fromOffset(size.X, size.Y)
+				local nameSize = getfontbounds(label.ContentText, label.TextSize, label.FontFace)
+				label.Size = UDim2.fromOffset(nameSize.X, nameSize.Y)
+				local configLabel
+				local configSize = Vector2.new(0, nameSize.Y)
+				if configText ~= '' then
+					configLabel = Instance.new('TextLabel')
+					configLabel.AutoLocalize = false
+					configLabel.BackgroundTransparency = 1
+					configLabel.BorderSizePixel = 0
+					configLabel.FontFace = FontOption.Value
+					configLabel.Position = UDim2.fromOffset(label.Position.X.Offset + nameSize.X, 2)
+					configLabel.Text = configText
+					configLabel.TextColor3 = LogoGradient.Color.Keypoints[2].Value
+					configLabel.TextSize = 18
+					configLabel.TextXAlignment = Enum.TextXAlignment.Left
+					configLabel.RichText = true
+					configLabel.ZIndex = 10
+					configSize = getfontbounds(configLabel.ContentText, configLabel.TextSize, configLabel.FontFace)
+					configLabel.Size = UDim2.fromOffset(configSize.X, configSize.Y)
+				end
+
+				local size = Vector2.new(nameSize.X + configSize.X, math.max(nameSize.Y, configSize.Y))
 
 				if Shadow.Enabled then
 					local shadowlabel = Instance.fromExisting(label)
 					shadowlabel.Position = UDim2.fromOffset(label.Position.X.Offset + 1, label.Position.Y.Offset + 1)
-					shadowlabel.Text = label.ContentText
 					shadowlabel.TextColor3 = Color3.new()
+					shadowlabel.ZIndex = 9
 					shadowlabel.Parent = holder
+					if configLabel then
+						local shadowConfig = Instance.fromExisting(configLabel)
+						shadowConfig.Position = UDim2.fromOffset(configLabel.Position.X.Offset + 1, configLabel.Position.Y.Offset + 1)
+						shadowConfig.Text = configLabel.ContentText
+						shadowConfig.TextColor3 = Color3.new()
+						shadowConfig.RichText = false
+						shadowConfig.ZIndex = 9
+						shadowConfig.Parent = holder
+					end
 				end
 
 				label.Parent = holder
+				if configLabel then
+					configLabel.Parent = holder
+				end
 
 				local tweenSize = UDim2.fromOffset(size.X + 16, size.Y + 6)
 				if Animations.Enabled then
@@ -637,7 +682,9 @@ function vape:UpdateTextGUI(afterload)
 					Color = colorline,
 					Enabled = module.Enabled,
 					Object = holder,
+					SortText = displayName..(configLabel and configLabel.ContentText or ''),
 					Text = label,
+					Width = size.X,
 					Size = module.Enabled and tweenSize or UDim2.fromOffset()
 				})
 			end
@@ -645,11 +692,11 @@ function vape:UpdateTextGUI(afterload)
 
 		if Sort.Value == 'Alphabetical' then
 			table.sort(Labels, function(a, b)
-				return a.Text.Text < b.Text.Text
+				return a.SortText < b.SortText
 			end)
 		else
 			table.sort(Labels, function(a, b)
-				return a.Text.Size.X.Offset > b.Text.Size.X.Offset
+				return a.Width > b.Width
 			end)
 		end
 
@@ -721,7 +768,8 @@ function TextGUI:UpdateColor(hue, sat, val, default)
 			end
 			fadeGradient.Color = ColorSequence.new({
 				ColorSequenceKeypoint.new(0, textColor),
-				ColorSequenceKeypoint.new(0.5, textColor:Lerp(Color3.new(1, 1, 1), 0.45)),
+				ColorSequenceKeypoint.new(0.14, textColor:Lerp(Color3.new(1, 1, 1), 0.78)),
+				ColorSequenceKeypoint.new(0.86, textColor:Lerp(Color3.new(1, 1, 1), 0.78)),
 				ColorSequenceKeypoint.new(1, textColor)
 			})
 		elseif fadeGradient then
