@@ -1685,6 +1685,10 @@ run(function()
 	
 	Hitbox = vape.Categories.Combat:CreateModule({
 		Name = 'Hitbox',
+		ArrayListConfig = true,
+		ExtraText = function()
+			return '('..tostring(Expand.Value)..')'
+		end,
 		Function = function(callback)
 			if callback then
 				repeat
@@ -1721,7 +1725,12 @@ run(function()
 		Min = 1,
 		Max = 12,
 		Default = 6,
-		Decimal = 1,
+		Decimal = 10,
+		Function = function(_, wasReleased)
+			if wasReleased then
+				vape:UpdateTextGUI()
+			end
+		end,
 		Suffix = function(val)
 			return val == 1 and 'stud' or 'studs'
 		end
@@ -8970,11 +8979,18 @@ run(function()
 			if item.CanTouch then item.CanTouch = false end
 		elseif item:IsA('Humanoid') then
 			if not modified[item] then
-				modified[item] = {DisplayDistanceType = item.DisplayDistanceType, Type = 'Humanoid'}
+				modified[item] = {
+					DisplayDistanceType = item.DisplayDistanceType,
+					HealthDisplayDistance = item.HealthDisplayDistance,
+					NameDisplayDistance = item.NameDisplayDistance,
+					Type = 'Humanoid'
+				}
 			end
 			if item.DisplayDistanceType ~= Enum.HumanoidDisplayDistanceType.None then
 				item.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
 			end
+			if item.HealthDisplayDistance ~= 0 then item.HealthDisplayDistance = 0 end
+			if item.NameDisplayDistance ~= 0 then item.NameDisplayDistance = 0 end
 		elseif item:IsA('Decal') or item:IsA('Texture') then
 			if not modified[item] then modified[item] = {Transparency = item.Transparency, Type = 'Transparency'} end
 			if item.Transparency ~= 1 then item.Transparency = 1 end
@@ -8993,6 +9009,8 @@ run(function()
 			item.CanTouch = data.CanTouch
 		elseif data.Type == 'Humanoid' then
 			item.DisplayDistanceType = data.DisplayDistanceType
+			item.HealthDisplayDistance = data.HealthDisplayDistance
+			item.NameDisplayDistance = data.NameDisplayDistance
 		elseif data.Type == 'Transparency' then
 			item.Transparency = data.Transparency
 		else

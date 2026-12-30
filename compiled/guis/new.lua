@@ -2059,18 +2059,19 @@ function vape:LoadGUI()
 					if not fadeGradient then
 						fadeGradient = Instance.new('UIGradient')
 						fadeGradient.Name = 'ArrayListFade'
-						fadeGradient.Offset = Vector2.new(-1, 0)
+						fadeGradient.Rotation = 90
+						fadeGradient.Offset = Vector2.new(0, -1)
 						fadeGradient.Parent = label.Text
-						local fadeTween = tweenService:Create(fadeGradient, TweenInfo.new(math.max(FadeDelay.Value, 0.2), Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), {
-							Offset = Vector2.new(1, 0)
+						local fadeTween = tweenService:Create(fadeGradient, TweenInfo.new(math.max(FadeDelay.Value, 0.2), Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, false), {
+							Offset = Vector2.new(0, 1)
 						})
 						table.insert(FadeTweens, fadeTween)
 						fadeTween:Play()
 					end
 					fadeGradient.Color = ColorSequence.new({
 						ColorSequenceKeypoint.new(0, textColor),
-						ColorSequenceKeypoint.new(0.14, textColor:Lerp(Color3.new(1, 1, 1), 0.78)),
-						ColorSequenceKeypoint.new(0.86, textColor:Lerp(Color3.new(1, 1, 1), 0.78)),
+						ColorSequenceKeypoint.new(0.14, Color3.new(1, 1, 1)),
+						ColorSequenceKeypoint.new(0.86, Color3.new(1, 1, 1)),
 						ColorSequenceKeypoint.new(1, textColor)
 					})
 				elseif fadeGradient then
@@ -8145,14 +8146,16 @@ components = {
 			valuelabel.Visible = true
 			custombox.Visible = false
 		
-			if enter and tonumber(custombox.Text) then
-				component:SetValue(tonumber(custombox.Text), nil, true)
+			local value = tonumber((custombox.Text:gsub(',', '.')))
+			if enter and value then
+				component:SetValue(value, nil, true)
 			end
 		end)
 		
 		api.Options[props.Name] = component
 		
 		return component
+		
 	end,
 	Targets = function(props, children, api)
 		local component = {
