@@ -1585,7 +1585,8 @@ function vape:LoadGUI()
 		local WatermarkRoot = Instance.new('Frame')
 		WatermarkRoot.BackgroundTransparency = 1
 		WatermarkRoot.Name = 'ArrayListWatermark'
-		WatermarkRoot.Size = ArrayListRoot.Size
+		WatermarkRoot.Position = UDim2.fromScale(0, 0)
+		WatermarkRoot.Size = UDim2.fromScale(1, 1)
 		WatermarkRoot.Visible = Watermark.Enabled
 		WatermarkRoot.Parent = ArrayListScreenGui
 		vape:Clean(function()
@@ -1604,8 +1605,6 @@ function vape:LoadGUI()
 			y = math.clamp(y, 0, math.max(screenHeight - 100, 0))
 			ArrayListRoot.Size = UDim2.fromOffset(width, math.max(screenHeight - y, 100))
 			ArrayListRoot.Position = UDim2.fromOffset(x, y)
-			WatermarkRoot.Size = ArrayListRoot.Size
-			WatermarkRoot.Position = ArrayListRoot.Position
 			return isRight
 		end
 		Scale = Instance.new('UIScale')
@@ -1655,6 +1654,17 @@ function vape:LoadGUI()
 		LogoV4.Position = UDim2.new(1, -1, 0, 0)
 		LogoV4.Size = UDim2.fromOffset(35, 24)
 		LogoV4.Parent = Logo
+		local function updateWatermarkPosition()
+			local mainWindow = vape.Categories.Main.Object
+			local mainPosition = mainWindow.AbsolutePosition
+			local mainSize = mainWindow.AbsoluteSize
+			local watermarkWidth = Logo.Size.X.Offset + LogoV4.Size.X.Offset - 1
+			Logo.Position = UDim2.fromOffset(mainPosition.X + ((mainSize.X - watermarkWidth) / 2), mainPosition.Y - Logo.Size.Y.Offset + 4)
+		end
+		updateWatermarkPosition()
+		vape:Clean(vape.Categories.Main.Object:GetPropertyChangedSignal('AbsolutePosition'):Connect(updateWatermarkPosition))
+		vape:Clean(vape.Categories.Main.Object:GetPropertyChangedSignal('AbsoluteSize'):Connect(updateWatermarkPosition))
+		vape:Clean(gui:GetPropertyChangedSignal('AbsoluteSize'):Connect(updateWatermarkPosition))
 		local LogoShadow = Logo:Clone()
 		LogoShadow.ImageColor3 = Color3.new()
 		LogoShadow.ImageTransparency = 0.65
@@ -1742,8 +1752,8 @@ function vape:LoadGUI()
 			WatermarkRoot.Visible = Watermark.Enabled
 			Logo.Visible = Watermark.Enabled
 			local isRight = updateArrayListPosition()
-			Logo.Position = isRight and UDim2.new(1 / Scale.Scale, -113, 0, 6) or UDim2.fromOffset(0, 6)
 			LogoShadow.Visible = Shadow.Enabled
+			TextGUI:UpdateColor(vape.GUIColor.Hue, vape.GUIColor.Sat, vape.GUIColor.Value)
 			if TextGUI.Button.Enabled then
 				LabelCustom.Text = CustomTextBox.Value
 				LabelCustom.FontFace = CustomTextFont.Value
@@ -1752,12 +1762,12 @@ function vape:LoadGUI()
 				ListLayout.HorizontalAlignment = isRight and Enum.HorizontalAlignment.Right or Enum.HorizontalAlignment.Left
 				LabelHolder.Size = UDim2.fromScale(1 / Scale.Scale, 1)
 				LabelHolder.AnchorPoint = Vector2.new()
-				LabelHolder.Position = UDim2.fromOffset(isRight and 3 or 0, 11 + (Logo.Visible and Logo.Size.Y.Offset or 0) + (LabelCustom.Visible and 28 or 0) + (Background.Enabled and 3 or 0))
+				LabelHolder.Position = UDim2.fromOffset(isRight and 3 or 0, 11 + (LabelCustom.Visible and 28 or 0) + (Background.Enabled and 3 or 0))
 		
 				if LabelCustom.Visible then
 					local size = getfontbounds(LabelCustom.ContentText, LabelCustom.TextSize, LabelCustom.FontFace)
 					LabelCustom.Size = UDim2.fromOffset(size.X, size.Y)
-					LabelCustom.Position = UDim2.new(isRight and 1 / Scale.Scale or 0, isRight and -size.X or 0, 0, (Logo.Visible and 34 or 8))
+					LabelCustom.Position = UDim2.new(isRight and 1 / Scale.Scale or 0, isRight and -size.X or 0, 0, 8)
 				end
 		
 				local Previous = {}
@@ -2723,7 +2733,7 @@ function vape:UpdateGUIQueue(hue, sat, val)
 		vape:UpdateDynamicIslandColor(hue, sat, val)
 	end
 
-	if TextGUI.Button.Enabled then
+	if TextGUI.Button.Enabled or (vape.Modules.Watermark and vape.Modules.Watermark.Enabled) then
 		TextGUI:UpdateColor(hue, sat, val, default)
 	end
 
@@ -5275,7 +5285,7 @@ components = {
 		local component = {
 			CustomColor = false,
 			Hue = 0.59844,
-			Notch = 4,
+			Notch = 5,
 			Rainbow = false,
 			Sat = 0.74026,
 			Type = 'GUISlider',
@@ -5362,7 +5372,7 @@ components = {
 				reset.Parent = slider
 		
 				reset.MouseButton1Click:Connect(function()
-					component:SetValue(nil, nil, nil, 4)
+					component:SetValue(nil, nil, nil, 5)
 				end)
 			end
 		
@@ -5499,9 +5509,9 @@ components = {
 		local knob = Instance.new('ImageLabel')
 		knob.BackgroundTransparency = 1
 		knob.Image = getvapeasset('InhalerV4/assets/new/theme.png')
-		knob.ImageColor3 = colors[4]
+		knob.ImageColor3 = colors[5]
 		knob.Name = 'Knob'
-		knob.Position = UDim2.fromOffset(colorPositions[4] - 3, -5)
+		knob.Position = UDim2.fromOffset(colorPositions[5] - 3, -5)
 		knob.Size = UDim2.fromOffset(26, 12)
 		knob.Parent = holder
 		props.Function = props.Function or function() end
@@ -5534,7 +5544,11 @@ components = {
 			if self.Rainbow or data.CustomColor then
 				self:SetValue(data.Hue, data.Sat, data.Value)
 			else
-				self:SetValue(nil, nil, nil, data.Notch)
+				local notch = data.Notch
+				if notch == 4 and data.Hue == 0.59844 and data.Sat == 0.74026 and data.Value == 0.90588 then
+					notch = 5
+				end
+				self:SetValue(nil, nil, nil, notch)
 			end
 		end
 		
@@ -5653,7 +5667,7 @@ components = {
 					end)
 				end)
 			else
-				self:SetValue(nil, nil, nil, 4)
+				self:SetValue(nil, nil, nil, 5)
 				knob.Image = normalknob
 				local index = table.find(vape.RainbowSliders, self)
 				if index then
