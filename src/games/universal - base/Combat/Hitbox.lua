@@ -31,6 +31,10 @@ end
 
 Hitbox = vape.Categories.Combat:CreateModule({
 	Name = 'Hitbox',
+	ArrayListConfig = true,
+	ExtraText = function()
+		return '('..tostring(Expand.Value)..')'
+	end,
 	Function = function(callback)
 		if callback then
 			repeat
@@ -67,7 +71,12 @@ Expand = Hitbox:CreateSlider({
 	Min = 1,
 	Max = 12,
 	Default = 6,
-	Decimal = 1,
+	Decimal = 10,
+	Function = function(_, wasReleased)
+		if wasReleased then
+			vape:UpdateTextGUI()
+		end
+	end,
 	Suffix = function(val)
 		return val == 1 and 'stud' or 'studs'
 	end

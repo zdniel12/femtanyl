@@ -162,8 +162,9 @@ custombox.FocusLost:Connect(function(enter)
 	valuelabel.Visible = true
 	custombox.Visible = false
 
-	if enter and tonumber(custombox.Text) then
-		component:SetValue(tonumber(custombox.Text), nil, true)
+	local value = tonumber((custombox.Text:gsub(',', '.')))
+	if enter and value then
+		component:SetValue(value, nil, true)
 	end
 end)
 
