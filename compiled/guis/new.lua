@@ -1306,6 +1306,8 @@ function vape:LoadGUI()
 		local Scale
 		local Shadow
 		local Gradient
+		local Fade
+		local FadeDelay
 		local GradientV4
 		local Animations
 		local Watermark
@@ -1326,7 +1328,15 @@ function vape:LoadGUI()
 		local CustomTextColorSlider
 		local ArrayListRoot
 		local Labels = {}
+		local FadeTweens = {}
 		local info = TweenInfo.new(0.3, Enum.EasingStyle.Exponential)
+		
+		local function clearFadeTweens()
+			for _, fadeTween in FadeTweens do
+				fadeTween:Cancel()
+			end
+			table.clear(FadeTweens)
+		end
 		
 		local function findValidLabel(labels, index, dir)
 			local label = labels[index + dir]
@@ -1406,6 +1416,27 @@ function vape:LoadGUI()
 				GradientV4.Object.Visible = callback
 				vape:UpdateTextGUI()
 			end
+		})
+		Fade = TextGUI:CreateToggle({
+			Name = 'Color fade',
+			Tooltip = 'Moves a lighter shade of the current ArrayList color across each module name.',
+			Function = function(enabled)
+				FadeDelay.Object.Visible = enabled
+				vape:UpdateTextGUI()
+			end
+		})
+		FadeDelay = TextGUI:CreateSlider({
+			Name = 'Fade delay',
+			Tooltip = 'Time in seconds for one fade pass. Lower values move the highlight faster.',
+			Min = 0.2,
+			Max = 5,
+			Default = 2,
+			Decimal = 10,
+			Function = function()
+				vape:UpdateTextGUI()
+			end,
+			Darker = true,
+			Visible = false
 		})
 		GradientV4 = TextGUI:CreateToggle({
 			Name = 'V4 Gradient',
@@ -1590,6 +1621,7 @@ function vape:LoadGUI()
 		WatermarkRoot.Visible = Watermark.Enabled
 		WatermarkRoot.Parent = ArrayListScreenGui
 		vape:Clean(function()
+			clearFadeTweens()
 			ArrayListScreenGui:Destroy()
 		end)
 		local function updateArrayListPosition()
@@ -1748,6 +1780,7 @@ function vape:LoadGUI()
 		
 		function vape:UpdateTextGUI(afterload)
 			if not afterload and not vape.Loaded then return end
+			clearFadeTweens()
 			ArrayListRoot.Visible = TextGUI.Button.Enabled
 			WatermarkRoot.Visible = Watermark.Enabled
 			Logo.Visible = Watermark.Enabled
@@ -1771,6 +1804,7 @@ function vape:LoadGUI()
 				end
 		
 				local Previous = {}
+				clearFadeTweens()
 				for _, label in Labels do
 					if label.Enabled then
 						table.insert(Previous, label.Object.Name)
@@ -1953,6 +1987,7 @@ function vape:LoadGUI()
 				end
 			end
 		
+			TextGUI:UpdateColor(vape.GUIColor.Hue, vape.GUIColor.Sat, vape.GUIColor.Value)
 			self:UpdateGUI()
 		end
 		
@@ -1969,7 +2004,30 @@ function vape:LoadGUI()
 		
 			local isCustom = ColorMode.Value == 'Custom color' and Color3.fromHSV(ColorSlider.Hue, ColorSlider.Sat, ColorSlider.Value) or nil
 			for index, label in Labels do
-				label.Text.TextColor3 = isCustom or (vape.GUIColor.Rainbow and Color3.fromHSV(vape:Color((hue - ((Gradient.Enabled and index + 2 or index) * 0.025)) % 1)) or LogoGradient.Color.Keypoints[2].Value)
+				local textColor = isCustom or (vape.GUIColor.Rainbow and Color3.fromHSV(vape:Color((hue - ((Gradient.Enabled and index + 2 or index) * 0.025)) % 1)) or LogoGradient.Color.Keypoints[2].Value)
+				label.Text.TextColor3 = textColor
+		
+				local fadeGradient = label.Text:FindFirstChild('ArrayListFade')
+				if Fade.Enabled and TextGUI.Button.Enabled then
+					if not fadeGradient then
+						fadeGradient = Instance.new('UIGradient')
+						fadeGradient.Name = 'ArrayListFade'
+						fadeGradient.Offset = Vector2.new(-1, 0)
+						fadeGradient.Parent = label.Text
+						local fadeTween = tweenService:Create(fadeGradient, TweenInfo.new(math.max(FadeDelay.Value, 0.2), Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), {
+							Offset = Vector2.new(1, 0)
+						})
+						table.insert(FadeTweens, fadeTween)
+						fadeTween:Play()
+					end
+					fadeGradient.Color = ColorSequence.new({
+						ColorSequenceKeypoint.new(0, textColor),
+						ColorSequenceKeypoint.new(0.5, textColor:Lerp(Color3.new(1, 1, 1), 0.45)),
+						ColorSequenceKeypoint.new(1, textColor)
+					})
+				elseif fadeGradient then
+					fadeGradient.Color = ColorSequence.new(textColor, textColor)
+				end
 		
 				if label.Color then
 					label.Color.BackgroundColor3 = label.Text.TextColor3
