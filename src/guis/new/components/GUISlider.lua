@@ -1,7 +1,7 @@
 local component = {
 	CustomColor = false,
 	Hue = 0.59844,
-	Notch = 4,
+	Notch = 5,
 	Rainbow = false,
 	Sat = 0.74026,
 	Type = 'GUISlider',
@@ -88,7 +88,7 @@ local function createSlider(name, gradientColor)
 		reset.Parent = slider
 
 		reset.MouseButton1Click:Connect(function()
-			component:SetValue(nil, nil, nil, 4)
+			component:SetValue(nil, nil, nil, 5)
 		end)
 	end
 
@@ -225,9 +225,9 @@ ring4.Parent = rainbow
 local knob = Instance.new('ImageLabel')
 knob.BackgroundTransparency = 1
 knob.Image = getvapeasset('InhalerV4/assets/new/theme.png')
-knob.ImageColor3 = colors[4]
+knob.ImageColor3 = colors[5]
 knob.Name = 'Knob'
-knob.Position = UDim2.fromOffset(colorPositions[4] - 3, -5)
+knob.Position = UDim2.fromOffset(colorPositions[5] - 3, -5)
 knob.Size = UDim2.fromOffset(26, 12)
 knob.Parent = holder
 props.Function = props.Function or function() end
@@ -260,7 +260,11 @@ function component:Load(data)
 	if self.Rainbow or data.CustomColor then
 		self:SetValue(data.Hue, data.Sat, data.Value)
 	else
-		self:SetValue(nil, nil, nil, data.Notch)
+		local notch = data.Notch
+		if notch == 4 and data.Hue == 0.59844 and data.Sat == 0.74026 and data.Value == 0.90588 then
+			notch = 5
+		end
+		self:SetValue(nil, nil, nil, notch)
 	end
 end
 
@@ -379,7 +383,7 @@ function component:Toggle()
 			end)
 		end)
 	else
-		self:SetValue(nil, nil, nil, 4)
+		self:SetValue(nil, nil, nil, 5)
 		knob.Image = normalknob
 		local index = table.find(vape.RainbowSliders, self)
 		if index then

@@ -741,7 +741,7 @@ function vape:UpdateGUIQueue(hue, sat, val)
 		vape:UpdateDynamicIslandColor(hue, sat, val)
 	end
 
-	if TextGUI.Button.Enabled then
+	if TextGUI.Button.Enabled or (vape.Modules.Watermark and vape.Modules.Watermark.Enabled) then
 		TextGUI:UpdateColor(hue, sat, val, default)
 	end
 

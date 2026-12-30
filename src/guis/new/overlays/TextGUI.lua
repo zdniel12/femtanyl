@@ -284,7 +284,8 @@ ArrayListRoot.Parent = ArrayListScreenGui
 local WatermarkRoot = Instance.new('Frame')
 WatermarkRoot.BackgroundTransparency = 1
 WatermarkRoot.Name = 'ArrayListWatermark'
-WatermarkRoot.Size = ArrayListRoot.Size
+WatermarkRoot.Position = UDim2.fromScale(0, 0)
+WatermarkRoot.Size = UDim2.fromScale(1, 1)
 WatermarkRoot.Visible = Watermark.Enabled
 WatermarkRoot.Parent = ArrayListScreenGui
 vape:Clean(function()
@@ -303,8 +304,6 @@ local function updateArrayListPosition()
 	y = math.clamp(y, 0, math.max(screenHeight - 100, 0))
 	ArrayListRoot.Size = UDim2.fromOffset(width, math.max(screenHeight - y, 100))
 	ArrayListRoot.Position = UDim2.fromOffset(x, y)
-	WatermarkRoot.Size = ArrayListRoot.Size
-	WatermarkRoot.Position = ArrayListRoot.Position
 	return isRight
 end
 Scale = Instance.new('UIScale')
@@ -354,6 +353,17 @@ LogoV4.Name = 'Logo2'
 LogoV4.Position = UDim2.new(1, -1, 0, 0)
 LogoV4.Size = UDim2.fromOffset(35, 24)
 LogoV4.Parent = Logo
+local function updateWatermarkPosition()
+	local mainWindow = vape.Categories.Main.Object
+	local mainPosition = mainWindow.AbsolutePosition
+	local mainSize = mainWindow.AbsoluteSize
+	local watermarkWidth = Logo.Size.X.Offset + LogoV4.Size.X.Offset - 1
+	Logo.Position = UDim2.fromOffset(mainPosition.X + ((mainSize.X - watermarkWidth) / 2), mainPosition.Y - Logo.Size.Y.Offset + 4)
+end
+updateWatermarkPosition()
+vape:Clean(vape.Categories.Main.Object:GetPropertyChangedSignal('AbsolutePosition'):Connect(updateWatermarkPosition))
+vape:Clean(vape.Categories.Main.Object:GetPropertyChangedSignal('AbsoluteSize'):Connect(updateWatermarkPosition))
+vape:Clean(gui:GetPropertyChangedSignal('AbsoluteSize'):Connect(updateWatermarkPosition))
 local LogoShadow = Logo:Clone()
 LogoShadow.ImageColor3 = Color3.new()
 LogoShadow.ImageTransparency = 0.65
@@ -441,8 +451,8 @@ function vape:UpdateTextGUI(afterload)
 	WatermarkRoot.Visible = Watermark.Enabled
 	Logo.Visible = Watermark.Enabled
 	local isRight = updateArrayListPosition()
-	Logo.Position = isRight and UDim2.new(1 / Scale.Scale, -113, 0, 6) or UDim2.fromOffset(0, 6)
 	LogoShadow.Visible = Shadow.Enabled
+	TextGUI:UpdateColor(vape.GUIColor.Hue, vape.GUIColor.Sat, vape.GUIColor.Value)
 	if TextGUI.Button.Enabled then
 		LabelCustom.Text = CustomTextBox.Value
 		LabelCustom.FontFace = CustomTextFont.Value
@@ -451,12 +461,12 @@ function vape:UpdateTextGUI(afterload)
 		ListLayout.HorizontalAlignment = isRight and Enum.HorizontalAlignment.Right or Enum.HorizontalAlignment.Left
 		LabelHolder.Size = UDim2.fromScale(1 / Scale.Scale, 1)
 		LabelHolder.AnchorPoint = Vector2.new()
-		LabelHolder.Position = UDim2.fromOffset(isRight and 3 or 0, 11 + (Logo.Visible and Logo.Size.Y.Offset or 0) + (LabelCustom.Visible and 28 or 0) + (Background.Enabled and 3 or 0))
+		LabelHolder.Position = UDim2.fromOffset(isRight and 3 or 0, 11 + (LabelCustom.Visible and 28 or 0) + (Background.Enabled and 3 or 0))
 
 		if LabelCustom.Visible then
 			local size = getfontbounds(LabelCustom.ContentText, LabelCustom.TextSize, LabelCustom.FontFace)
 			LabelCustom.Size = UDim2.fromOffset(size.X, size.Y)
-			LabelCustom.Position = UDim2.new(isRight and 1 / Scale.Scale or 0, isRight and -size.X or 0, 0, (Logo.Visible and 34 or 8))
+			LabelCustom.Position = UDim2.new(isRight and 1 / Scale.Scale or 0, isRight and -size.X or 0, 0, 8)
 		end
 
 		local Previous = {}
